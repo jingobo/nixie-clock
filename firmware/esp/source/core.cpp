@@ -123,7 +123,8 @@ bool core_processor_out_t::side_t::packet_process(const ipc_packet_t &packet, co
                 {
                     // WTF?
                     LOGE("Unknown opcode group %d!", opcode);
-                    return false;
+                    result = false;
+                    break;
                 }
 
                 // Передача
@@ -153,7 +154,7 @@ bool core_processor_out_t::side_t::packet_process(const ipc_packet_t &packet, co
 
         default:
             assert(false);
-            return false;
+            result = false;
     }
 
     // Завершение ввода

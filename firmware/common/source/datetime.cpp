@@ -113,7 +113,7 @@ void datetime_t::dec_hour(void)
     hour = HOUR_MAX;
     
     // Декремент дней
-    if (day > MINUTE_MIN)
+    if (day > DAY_MIN)
     {
         day--;
         return;

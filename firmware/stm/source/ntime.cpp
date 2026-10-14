@@ -287,16 +287,11 @@ void ntime_command_handler_time_sync_t::work(bool idle)
         case time_command_sync_response_t::STATUS_SUCCESS:
             // Применение GMT
             {
+                const auto tz = ntime_sync_settings.timezone;
                 // Подсчет смещения часов
-                auto temp = ntime_sync_settings.timezone / 2;
-                temp += ntime_sync_settings.offset;
-                command.response.value.shift_hour(temp);
-                
+                command.response.value.shift_hour(tz / 2 + ntime_sync_settings.offset);
                 // Подсчет смещения минут
-                temp = ntime_sync_settings.timezone % 2;
-                if (temp > 0)
-                    temp = 30;
-                command.response.value.shift_minute(temp);
+                command.response.value.shift_minute((tz % 2) * 30);
             }
             
             // Сохраняем время последней синхронизации

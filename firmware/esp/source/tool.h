@@ -4,9 +4,9 @@
 #include "system.h"
 
 // Буфер для конвертирования количествой байт в строку
-typedef char tool_bts_buffer_t[11];
+typedef char tool_bts_buffer_t[24];
 // Буфер для конвертирования MAC адреса в строку
-typedef char tool_mac_buffer_t[11];
+typedef char tool_mac_buffer_t[18];
 
 // Конвертирование количествой байт в строку
 void tool_byte_to_string(size_t bytes, tool_bts_buffer_t dest);

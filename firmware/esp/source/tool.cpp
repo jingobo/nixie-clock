@@ -43,7 +43,9 @@ void tool_byte_to_string(size_t bytes, tool_bts_buffer_t dest)
     f *= 100;
     f /= MUL;
     // Вывод
-    sprintf(dest, "%d.%02d %s (%d B)", i, f, suffix, bytes);
+    snprintf(dest, sizeof(tool_bts_buffer_t),
+            "%d.%02d %s (%d B)",
+            i, f, suffix, bytes);
 }
 
 void tool_mac_to_string(const uint8_t mac[6], tool_mac_buffer_t dest)
@@ -52,7 +54,8 @@ void tool_mac_to_string(const uint8_t mac[6], tool_mac_buffer_t dest)
     assert(mac != NULL);
     assert(dest != NULL);
     // Вывод
-    sprintf(dest, "%02x:%02x:%02x:%02x:%02x:%02x",
+    snprintf(dest, sizeof(tool_mac_buffer_t),
+            "%02x:%02x:%02x:%02x:%02x:%02x",
             mac[0], mac[1], mac[2],
             mac[3], mac[4], mac[5]);
 }
