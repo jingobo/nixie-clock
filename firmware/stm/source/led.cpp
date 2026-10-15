@@ -7,12 +7,17 @@
 static DMA_Channel_TypeDef * const LED_DMA_C6 = DMA1_Channel6;
 
 // Период в тиках таймера
-constexpr const uint32_t LED_TIMER_PERIOD = 90;
-// Один период в тиках высокого состояния линии 
-constexpr const uint32_t LED_HIBIT_PERIOD = LED_TIMER_PERIOD * 41 / 125;
+constexpr const uint32_t LED_TIMER_PERIOD = FMCU_NORMAL_KHZ / 800;
+
+// Производит расчет тиков для указанной длительности единицы
+constexpr uint32_t led_line_bit(float64_t high)
+{
+    return (uint32_t)(LED_TIMER_PERIOD * (high / 125) + 0.5);
+}
+
 // Периоды для состояния бита
-constexpr const uint32_t LED_LINE_BIT_LOW = LED_HIBIT_PERIOD;
-constexpr const uint32_t LED_LINE_BIT_HIGH = LED_HIBIT_PERIOD * 2;
+constexpr const uint32_t LED_LINE_BIT_LOW = led_line_bit(35);
+constexpr const uint32_t LED_LINE_BIT_HIGH = led_line_bit(90);
 
 // Драйвер светодиодной подсветки
 static class led_display_t : public led_model_t::display_t

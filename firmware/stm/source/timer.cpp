@@ -1,4 +1,5 @@
-﻿#include "nvic.h"
+﻿#include "wdt.h"
+#include "nvic.h"
 #include "timer.h"
 #include "system.h"
 
@@ -12,7 +13,7 @@ typedef uint16_t timer_period_t;
 // Минимальный пероид в тиках
 #define TIMER_PERIOD_MIN            TIMER_PERIOD_DECLARE(2)
 // Максимальный пероид в тиках
-#define TIMER_PERIOD_MAX            (TIMER_PERIOD_RAW - TIMER_PERIOD_MIN)
+#define TIMER_PERIOD_MAX            (TIMER_PERIOD_RAW / 2)
 
 // Списки таймеров
 static struct
@@ -23,8 +24,10 @@ static struct
     list_template_t<timer_wrap_t> raised;
 } timer_list;
 
-// Последнее значение регистра CCR аппаратного таймера
-static timer_period_t timer_ccr = 0;
+// Общее количество тиков
+static uint32_t timer_ticks_total = 0;
+// Последнее значение регистра CNT
+static __no_init timer_period_t timer_ticks_cnt;
 
 // Событие вызова обработчиков сработавших таймеров
 event_t timer_t::call_event(call_event_cb);
@@ -38,6 +41,40 @@ static void timer_ccr_inc(timer_period_t delta)
     TIM3->CCR1 = delta;                                                         // Update CC1 value
     // Сброс флага прерывания
     TIM3->SR &= ~TIM_SR_CC1IF;                                                  // Clear IRQ CC1 pending flag
+}
+
+// Производит расчет количества тиков относительно предыдущего вызова
+RAM_IAR
+static uint32_t timer_cnt_delta(timer_period_t &cnt)
+{
+    auto result = (timer_period_t)TIM3->CNT;
+    result -= cnt;
+    cnt += result;
+    return result;
+}
+
+// Производит обновление общего количества тиков
+RAM_IAR
+static void timer_ticks_total_update()
+{
+    // Целая часть накопления мС
+    static timer_period_t remain = 0;
+    
+    // Прескалер мС
+    constexpr uint32_t MS_PRESCALER = TIMER_FREQUENCY_HZ / 1000;
+    // Прошло тиков
+    const auto dx = timer_cnt_delta(timer_ticks_cnt);
+    
+    // Учет целой части
+    timer_ticks_total += dx / MS_PRESCALER;
+    
+    // Учет остатка
+    remain += dx % MS_PRESCALER;
+    if (remain < MS_PRESCALER)
+        return;
+    
+    remain -= MS_PRESCALER;
+    timer_ticks_total++;
 }
 
 void timer_t::start(uint32_t interval, timer_flag_t flags)
@@ -69,7 +106,7 @@ void timer_t::start_hz(float_t hz, timer_flag_t flags)
 {
     assert(hz >= TIMER_HZ_MIN);
     assert(hz <= TIMER_HZ_MAX);
-    start((uint32_t)(TIMER_FREQUENCY_HZ / hz), flags);
+    start((uint32_t)(TIMER_FREQUENCY_HZ / hz + 0.5), flags);
 }
 
 void timer_t::start_us(uint32_t us, timer_flag_t flags)
@@ -114,10 +151,13 @@ RAM_IAR
 IRQ_ROUTINE
 void timer_t::interrupt_htim(void)
 {
+    // Последнее значение регистра CNT
+    static timer_period_t cnt = 0;
     // Опрделеение разницы времени в тиках
-    auto dx = (timer_period_t)TIM3->CNT;
-    dx -= timer_ccr;
-    timer_ccr += dx;
+    const auto dx = timer_cnt_delta(cnt);
+    
+    // Общее количество тиков
+    timer_ticks_total_update();
     
     // Обработка таймеров
     bool event_raise = false;
@@ -179,6 +219,19 @@ void timer_t::interrupt_htim(void)
         call_event.raise();
 }
 
+// Производит расчет прескалера таймера по частоте
+constexpr uint32_t timer_psc(uint32_t f)
+{
+    return f / TIMER_FREQUENCY_HZ - 1;
+}
+
+// Выполняет действия после смены прескалера таймера
+static void timer_psc_apply()
+{
+    timer_ticks_cnt = 0;
+    TIM3->EGR = TIM_EGR_UG;                                                     // Prescaler apply
+}
+
 void timer_init(void)
 {
     // Тактирование и сброс таймера
@@ -187,13 +240,50 @@ void timer_init(void)
     RCC->APB1RSTR &= ~RCC_APB1RSTR_TIM3RST;                                     // TIM3 unreset
     // Конфигурирование таймера
     TIM3->CCMR1 = TIM_CCMR1_OC1M_0 | TIM_CCMR1_OC1M_1;                          // CC1 output, CC1 Fast off, CC1 preload off, CC1 mode Toggle (011)
-    TIM3->PSC = FMCU_NORMAL_HZ / TIMER_FREQUENCY_HZ - 1;                        // Prescaler (frequency)
+    TIM3->PSC = timer_psc(FMCU_STARTUP_HZ);                                     // Prescaler (frequency)
     TIM3->ARR = TIMER_PERIOD_RAW;                                               // Max period
     TIM3->DIER = TIM_DIER_CC1IE;                                                // CC1 IRQ enable
     // Конфигурирование прерываний
     nvic_irq_enable(TIM3_IRQn);                                                 // TIM3 IRQ enable
     nvic_irq_priority_set(TIM3_IRQn, NVIC_IRQ_PRIORITY_HIGHEST);                // Middle TIM3 IRQ priority
     // Старт аппаратного таймера
+    timer_psc_apply();
     timer_ccr_inc(TIMER_PERIOD_MAX);
     TIM3->CR1 |= TIM_CR1_CEN;                                                   // TIM enable
+}
+
+void timer_clk_pll(void)
+{
+    TIM3->PSC = timer_psc(FMCU_NORMAL_HZ);                                      // Prescaler (frequency)
+    timer_psc_apply();
+}
+
+uint32_t timer_tick_get(void)
+{
+    // Отключаем все прерывания
+    IRQ_SAFE_ENTER();
+    
+        // Обновление тиков
+        timer_ticks_total_update();
+        // Сохранение результата
+        const auto result = timer_ticks_total;
+        
+    // Восстановление прерываний
+    IRQ_SAFE_LEAVE();
+    
+    return result;
+}
+
+bool timer_pool_ms(bool (* pool)(void), uint32_t delay)
+{
+    const auto start = timer_tick_get();
+    do
+    {
+        if (pool())
+            return true;
+        
+        wdt_pulse();
+    } while (timer_tick_get() - start <= delay);
+    
+    return false;
 }

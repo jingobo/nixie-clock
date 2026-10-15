@@ -86,7 +86,7 @@ extern "C"
             nvic_interrupt_dummy,                   // Debug Monitor Handler
             NULL,                                   // Reserved
             nvic_interrupt_dummy,                   // PendSV Handler
-            mcu_interrupt_systick,                  // SysTick Handler
+            nvic_interrupt_dummy,                   // SysTick Handler
             
              // External Interrupts
             nvic_interrupt_dummy,                   // Window Watchdog

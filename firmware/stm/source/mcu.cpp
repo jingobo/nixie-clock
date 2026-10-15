@@ -1,28 +1,6 @@
 ﻿#include "io.h"
 #include "mcu.h"
-#include "wdt.h"
-#include "nvic.h"
-
-// Точность измерения времени SysTick [1...1000]
-constexpr const uint32_t MCU_SYSTICK_DIVIDER = 10;
-
-// Количество тиков системного таймера в мС
-static volatile __no_init uint32_t mcu_systicks;
-
-// Проверка PLL как источкник HCLK
-static bool mcu_check_pll_hclk(void)
-{
-    return (RCC->CFGR & RCC_CFGR_SWS) == RCC_CFGR_SWS_PLL;                      // Check PLL as system clock
-}
-
-// Обновление системного таймера при смене тактирования
-static void mcu_systick_update(void)
-{
-    // Определяем частоту ядра
-    uint32_t f_mcu = mcu_check_pll_hclk() ? FMCU_NORMAL_MHZ : FMCU_STARTUP_MHZ;
-    // Инициализация SysTick на 1 мС
-    SysTick_Config(f_mcu * (1000 / MCU_SYSTICK_DIVIDER));
-}
+#include "timer.h"
 
 // Внутрення функция инициализация системы тактирования (пришлось разогнать до 96МГц)
 static bool mcu_init_rcc(void)
@@ -31,7 +9,7 @@ static bool mcu_init_rcc(void)
     RCC->CR &= ~RCC_CR_HSEBYP;                                                  // HSE bypass disable
     RCC->CR |= RCC_CR_HSEON;                                                    // HSE enable
     // Ожидание запуска HSE, 100 мС
-    if (!mcu_pool_ms([](void) -> bool
+    if (!timer_pool_ms([](void) -> bool
         {
             return RCC->CR & RCC_CR_HSERDY;                                     // Check HSE ready flag
         }, 100))
@@ -48,7 +26,7 @@ static bool mcu_init_rcc(void)
     
     // Запуск PLL и ожидание стабилизации, 2 мС
     RCC->CR |= RCC_CR_PLLON;                                                    // PLL enable
-    if (!mcu_pool_ms([](void) -> bool
+    if (!timer_pool_ms([](void) -> bool
         {
             return RCC->CR & RCC_CR_PLLRDY;                                     // Check PLL ready flag
         }))
@@ -58,10 +36,13 @@ static bool mcu_init_rcc(void)
     // Переключение тактовой частоты
     mcu_reg_update_32(&RCC->CFGR, RCC_CFGR_SW_PLL, RCC_CFGR_SW);                // PLL select
     // Ожидание перехода на PLL, 1 мС
-    if (!mcu_pool_ms(mcu_check_pll_hclk))                                       // Wait for PLL ready
+    if (!timer_pool_ms([](void) -> bool
+        {
+            return (RCC->CFGR & RCC_CFGR_SWS) == RCC_CFGR_SWS_PLL;              // Check PLL as system clock
+        }))
         return true;
     
-    mcu_systick_update();
+    timer_clk_pll();
     // Запуск CSS на HSE
     RCC->CR |= RCC_CR_CSSON;                                                    // CSS on HSE enable
     return false;
@@ -78,10 +59,9 @@ void mcu_init(void)
     DBGMCU->CR |= DBGMCU_CR_DBG_IWDG_STOP;                                      // Disable watchdog on debug
     // Тактирование DMA
     RCC->AHBENR |= RCC_AHBENR_DMA1EN;                                           // DMA1 clock enable
-    
-    // Явно включать прерывание SysTick нельзя, оно немаскируемое
-    mcu_systick_update();
-    nvic_irq_priority_set(SysTick_IRQn, NVIC_IRQ_PRIORITY_LOWEST);              // Lowest SysTick IRQ priority
+
+    // Инициализация таймеров
+    timer_init();
     
     // Инициализация тактирования
     if (mcu_init_rcc())
@@ -113,33 +93,4 @@ void mcu_mco_output(mcu_mco_source_t source)
             RCC->CFGR |= source;
             break;
     }
-}
-
-uint32_t mcu_tick_get(void)
-{
-    return mcu_systicks / MCU_SYSTICK_DIVIDER;
-}
-
-bool mcu_pool_ms(mcu_pool_handler_ptr proc, uint32_t delay)
-{
-    assert(proc != NULL);
-    assert(delay <= UINT32_MAX / MCU_SYSTICK_DIVIDER);
-    
-    delay *= MCU_SYSTICK_DIVIDER;
-    const auto old = mcu_systicks;
-    do
-    {
-        if (proc()) 
-            return true;
-        
-        wdt_pulse();
-    } while (mcu_systicks - old < delay);
-
-    return false;
-}
-
-IRQ_ROUTINE
-void mcu_interrupt_systick(void)
-{
-    mcu_systicks++;
 }

@@ -336,32 +336,28 @@ static void temp_dma_event_cb(void)
                 union
                 {
                     // Сырое значение
-                    uint8_t u8;
-                    // Старшая часть значения
-                    struct
-                    {
-                        uint8_t value : 3;
-                        bool sign : 1;
-                    } msb;
-                } raw[9] = { 0 };
+                    uint8_t u8[9];
+                    // Для температуры
+                    int16_t s16;
+                } raw = { 0 };
                 
                 // Сброка по битам
-                for (auto i = 0; i < sizeof(raw); i++)
+                for (auto i = 0; i < sizeof(raw.u8); i++)
                 {
                     const auto base = i * 8 + 16;
                     for (auto j = base; j < base + 8; j++)
                     {
-                        raw[i].u8 >>= 1;
+                        raw.u8[i] >>= 1;
                         if (temp_dma.rx[j] == 0xFF)
-                            raw[i].u8 |= 0x80;
+                            raw.u8[i] |= 0x80;
                     }
                     
                 }
                 
                 // Проверка контрольной суммы
-                if (raw[POS_MAGIC_1].u8 != 0xFF || 
-                    raw[POS_MAGIC_2].u8 != 0x10 || 
-                    temp_dallas_crc(raw) != raw[POS_CRC].u8)
+                if (raw.u8[POS_MAGIC_1] != 0xFF || 
+                    raw.u8[POS_MAGIC_2] != 0x10 || 
+                    temp_dallas_crc(raw.u8) != raw.u8[POS_CRC])
                 {
                     // Ошибка и в начальное состояние
                     temp_current_reset();
@@ -369,18 +365,9 @@ static void temp_dma_event_cb(void)
                     break;
                 }
                 
-                // Целое значение температуры
-                uint16_t u16 = raw[POS_MSB].msb.value;
-                u16 <<= 8;
-                u16 |= raw[POS_LSB].u8;
-
                 // Вещественное значение температуры
-                temp_current = u16;
+                temp_current = raw.s16;
                 temp_current /= 16.0;
-
-                // Учет знака
-                if (raw[POS_MSB].msb.sign)
-                    temp_current = -temp_current;
             }
             
             // Линеаризация

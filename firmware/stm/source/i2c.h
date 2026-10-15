@@ -2,7 +2,7 @@
 #define __I2C_H
 
 #include "io.h"
-#include "mcu.h"
+#include "timer.h"
 
 // Производит инициалзиацию периферии
 inline void i2c_init(void)
@@ -61,7 +61,7 @@ inline bool i2c_start(uint8_t address, i2c_mode_t mode)
         I2C1->CR1 |= I2C_CR1_POS;                                               // NACK on 2nd byte
     
     // Фаза адреса
-    if (!mcu_pool_ms([](void) -> bool
+    if (!timer_pool_ms([](void) -> bool
         {
             return (I2C1->SR1 & I2C_SR1_SB) != 0;                               // Check SB
         }))
@@ -70,7 +70,7 @@ inline bool i2c_start(uint8_t address, i2c_mode_t mode)
     I2C1->DR = address << 1 | mode != I2C_MODE_WRITE;                           // Send address
     
     // Ожидание ADDR
-    if (!mcu_pool_ms([](void) -> bool
+    if (!timer_pool_ms([](void) -> bool
         {
             return I2C1->SR1 != 0;                                              // Check SR1
         }))
@@ -100,7 +100,7 @@ inline void i2c_nack(void)
 // Ожидает освобождение буфера к передаче
 inline bool i2c_wait_txe(void)
 {
-    return mcu_pool_ms([](void) -> bool
+    return timer_pool_ms([](void) -> bool
     {
         return (I2C1->SR1 & I2C_SR1_TXE) != 0;                                  // Check TXE
     });
@@ -109,7 +109,7 @@ inline bool i2c_wait_txe(void)
 // Ожидает завершение передачи
 inline bool i2c_wait_btf(void)
 {
-    return mcu_pool_ms([](void) -> bool
+    return timer_pool_ms([](void) -> bool
     {
         return (I2C1->SR1 & I2C_SR1_BTF) != 0;                                  // Check BTF
     });
@@ -118,7 +118,7 @@ inline bool i2c_wait_btf(void)
 // Ожидает данные к чтению
 inline bool i2c_wait_rxne(void)
 {
-    return mcu_pool_ms([](void) -> bool
+    return timer_pool_ms([](void) -> bool
     {
         return (I2C1->SR1 & I2C_SR1_RXNE) != 0;                                 // Check RXNE
     });
@@ -127,7 +127,7 @@ inline bool i2c_wait_rxne(void)
 // Проверка завыершения транзакции
 inline bool i2c_finalize(void)
 {
-    if (!mcu_pool_ms([](void) -> bool
+    if (!timer_pool_ms([](void) -> bool
         {
             return (I2C1->SR2 & I2C_SR2_BUSY) == 0;                             // Check BUSY
         }))

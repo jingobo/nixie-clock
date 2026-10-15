@@ -413,7 +413,7 @@ static void light_level_flush(void)
 static void light_level_update(void)
 {
     // Откладываем обновление
-    light_exposure_time = mcu_tick_get();
+    light_exposure_time = timer_tick_get();
     
     // Максимальное значение за выдержку
     light_current_lux = light_max_lux;
@@ -537,7 +537,7 @@ static void light_state_timer_cb(void)
             }
 
             // Обработка выдержки
-            if (mcu_tick_get() - light_exposure_time >= light_exposure_time_max)
+            if (timer_tick_get() - light_exposure_time >= light_exposure_time_max)
                 light_level_update();
             break;
     }

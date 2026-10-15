@@ -91,5 +91,12 @@ public:
 
 // Инициализация модуля
 void timer_init(void);
+// Установка прескалера от PLL
+void timer_clk_pll(void);
+
+// Получает текущее значение тиков в мС
+uint32_t timer_tick_get(void);
+// Обработка функций опроса, таймут в мС
+bool timer_pool_ms(bool (* pool)(void), uint32_t delay = 1);
 
 #endif // __TIMER_H

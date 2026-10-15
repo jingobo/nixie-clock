@@ -1,7 +1,8 @@
-﻿#include "rtc.h"
-#include "mcu.h"
+﻿#include "mcu.h"
+#include "rtc.h"
 #include "nvic.h"
 #include "event.h"
+#include "timer.h"
 #include "system.h"
 #include "storage.h"
 
@@ -35,7 +36,7 @@ __noreturn static void rtc_halt(void)
 // Ожидание завершения всех операций записи RTC
 static void rtc_wait_operation_off(void)
 {
-    if (!mcu_pool_ms(rtc_check_rtoff))
+    if (!timer_pool_ms(rtc_check_rtoff))
         rtc_halt();
 }
 
@@ -83,7 +84,7 @@ void rtc_init(void)
             // Запуск LSE
             RCC->BDCR |= RCC_BDCR_LSEON;                                        // LSE enable
             // Ожидание запуска LSE, 6 сек
-            if (!mcu_pool_ms(rtc_check_lse, 6000))
+            if (!timer_pool_ms(rtc_check_lse, 6000))
                 rtc_halt();
             
             // Запуск RTC

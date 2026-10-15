@@ -13,7 +13,6 @@
 #include "debug.h"
 #include "event.h"
 #include "light.h"
-#include "timer.h"
 #include "screen.h"
 #include "display.h"
 #include "storage.h"
@@ -23,20 +22,19 @@ __task __noreturn void main(void)
 {
     IRQ_CTX_DISABLE();
     
-    // Системные модули (порядок не менять)
+    // Системные модули
     nvic_init();
     mcu_init();
     wdt_init();
     rtc_init();
     io_init();
-    timer_init();
-    debug_init();
     
     // Остальные модули
     esp_init();
     led_init();
     neon_init();
     temp_init();
+    debug_init();
     light_init();
     nixie_init();
     screen_init();

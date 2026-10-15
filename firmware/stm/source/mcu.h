@@ -35,9 +35,6 @@ typedef enum
     MCU_MCO_SOURCE_PLL = RCC_CFGR_MCO_PLLCLK_DIV2
 } mcu_mco_source_t;
 
-// Прототип функции опроса для операций с таймаутом
-typedef bool (*mcu_pool_handler_ptr)(void);
-
 // Инициализация модуля
 void mcu_init(void);
 // Вывод частоты на IO MCO
@@ -45,11 +42,6 @@ void clk_mco_output(mcu_mco_source_t source);
 // Обработчик аварийной остановки приложения
 RAM_IAR
 __noreturn void mcu_halt(mcu_halt_reason_t reason);
-
-// Получает текущее значение тиков в мС
-uint32_t mcu_tick_get(void);
-// Обработка функций опроса, таймут в мС, не вызывать из прерываний
-bool mcu_pool_ms(mcu_pool_handler_ptr pool, uint32_t delay = 1);
 
 // Обновение участка бит регистра
 inline void mcu_reg_update_32(volatile uint32_t *reg, uint32_t value_bits, uint32_t valid_bits)
@@ -92,8 +84,5 @@ inline void mcu_dma_channel_setup_pm(DMA_Channel_TypeDef *channel, volatile uint
     mcu_dma_channel_setup_p(channel, reg);
     mcu_dma_channel_setup_m(channel, mem);
 }
-
-// Обработчик прерывания системного таймера
-void mcu_interrupt_systick(void);
 
 #endif // __MCU_H

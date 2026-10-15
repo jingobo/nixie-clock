@@ -289,7 +289,7 @@ void esp_handler_add(ipc_handler_t &handler)
 // Получает текущее значение тиков (реализуется платформой)
 ipc_handler_t::tick_t ipc_handler_t::tick_get(void)
 {
-    return mcu_tick_get();
+    return timer_tick_get();
 }
 
 // Получает процессор для передачи (реализуется платформой)
