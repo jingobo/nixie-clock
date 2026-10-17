@@ -16,6 +16,7 @@ struct display_settings_t
            led.source <= led_source_t::DATA_SOURCE_ANY_RANDOM &&
            led.effect <= led_source_t::EFFECT_RAND &&
            led.smooth <= HMI_TIME_COUNT &&
+           led.delay <= HMI_TIME_COUNT &&
             // Лампы
            nixie <= nixie_switcher_t::EFFECT_SWITCH_OUT &&
            // Неонки

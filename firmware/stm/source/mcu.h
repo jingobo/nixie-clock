@@ -38,7 +38,7 @@ typedef enum
 // Инициализация модуля
 void mcu_init(void);
 // Вывод частоты на IO MCO
-void clk_mco_output(mcu_mco_source_t source);
+void mcu_mco_output(mcu_mco_source_t source);
 // Обработчик аварийной остановки приложения
 RAM_IAR
 __noreturn void mcu_halt(mcu_halt_reason_t reason);

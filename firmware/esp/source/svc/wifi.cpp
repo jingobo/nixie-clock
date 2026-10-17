@@ -14,6 +14,19 @@
 // Имя модуля для логирования
 LOG_TAG_DECL("WIFI");
 
+// Проверка результата вызова SDK
+static bool wifi_check(esp_err_t err, const char *what)
+{
+    if (err == ESP_OK)
+        return false;
+
+    LOGE("%s failed, code 0x%x!", what, err);
+    return true;
+}
+
+// Обёртка с подстановкой текста вызова
+#define WIFI_CHECK(expr)	wifi_check(expr, #expr)
+
 // Информация о сети
 static wifi_info_t wifi_info;
 // Промежуточный буфер для настроек
@@ -54,7 +67,13 @@ public:
         config.scan_time.active.min = 100;
         config.scan_time.active.max = 300;
 
-        ESP_ERROR_CHECK(esp_wifi_scan_start(&config, false));
+        if (WIFI_CHECK(esp_wifi_scan_start(&config, false)))
+        {
+            // Поиск не стартовал, снимаем признак
+            mutex.enter();
+                running = false;
+            mutex.leave();
+        }
     }
 
     // Обработчик завершения
@@ -65,7 +84,8 @@ public:
 
             // Получаем точки
             count = array_length(ap_records);
-            ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&count, ap_records));
+            if (WIFI_CHECK(esp_wifi_scan_get_ap_records(&count, ap_records)))
+                count = 0;
 
             // Снимаем признак
             running = false;
@@ -112,12 +132,20 @@ public:
 // Таймер переподключения к точке доступа
 static os_timer_t wifi_station_reconnect_timer;
 
+// Обработчик ошибки подключения к точке доступа
+static void wifi_station_connect_error(void)
+{
+    wifi_info.intf[WIFI_INTF_STATION].state = WIFI_INTF_STATE_ERROR;
+    os_timer_arm(&wifi_station_reconnect_timer, 30 * 1000, true);
+}
+
 // Переподключение к точке доступа
 static void wifi_station_reconnect(void)
 {
     wifi_info.intf[WIFI_INTF_STATION].state = WIFI_INTF_STATE_ESTABLISH;
     os_timer_disarm(&wifi_station_reconnect_timer);
-    ESP_ERROR_CHECK(esp_wifi_connect());
+    if (WIFI_CHECK(esp_wifi_connect()))
+        wifi_station_connect_error();
 }
 
 // Обработчик переподключения к точке доступа
@@ -179,7 +207,7 @@ public:
     // Конструктор по умолчанию
     wifi_command_handler_ip_report_t(void) : ipc_requester_template_t(1000)
     {
-    	memory_clear(changed, sizeof(changed));
+        memory_clear(changed, sizeof(changed));
     }
 
     // Передача для указанного интерфейса
@@ -208,7 +236,9 @@ static void wifi_update_intf_address(tcpip_adapter_if_t intf)
 
     // Получаем адрес
     tcpip_adapter_ip_info_t info;
-    ESP_ERROR_CHECK(tcpip_adapter_get_ip_info(intf, &info));
+    if (WIFI_CHECK(tcpip_adapter_get_ip_info(intf, &info)))
+        return;
+
     dest.ip = info.ip.addr;
     // Обновляем состояние
     dest.state = WIFI_INTF_STATE_READY;
@@ -261,9 +291,8 @@ static esp_err_t wifi_event_handler(void *ctx, system_event_t *event)
             LOGI("[Station] disconnected, reason: %d", info.disconnected.reason);
             if (wifi_settings.intf[WIFI_INTF_STATION].use)
             {
-            	// io_led_yellow.state_set(true);
-                wifi_info.intf[WIFI_INTF_STATION].state = WIFI_INTF_STATE_ERROR;
-                os_timer_arm(&wifi_station_reconnect_timer, 30 * 1000, true);
+                // io_led_yellow.state_set(true);
+                wifi_station_connect_error();
             }
             break;
 
@@ -342,9 +371,8 @@ protected:
 
             // Активация интерфейсов
             wifi_mode_t mode_current;
-            ESP_ERROR_CHECK(esp_wifi_get_mode(&mode_current));
-            if (mode_current != mode)
-                ESP_ERROR_CHECK(esp_wifi_set_mode(mode));
+            if (WIFI_CHECK(esp_wifi_get_mode(&mode_current)) || mode_current != mode)
+                WIFI_CHECK(esp_wifi_set_mode(mode));
         }
 
         // Конфигурирование
@@ -355,7 +383,7 @@ protected:
             const auto &intf = wifi_settings.intf[WIFI_INTF_SOFTAP];
             if (intf.use && softap_changed)
             {
-            	memory_clear(&config.ap, sizeof(config.ap));
+                memory_clear(&config.ap, sizeof(config.ap));
 
                 // Имя, пароль
                 memcpy(config.ap.ssid, intf.ssid, sizeof(config.ap.ssid));
@@ -373,7 +401,7 @@ protected:
                 config.ap.beacon_interval = 100;
 
                 // Применение
-                ESP_ERROR_CHECK(esp_wifi_set_config(ESP_IF_WIFI_AP, &config));
+                WIFI_CHECK(esp_wifi_set_config(ESP_IF_WIFI_AP, &config));
                 LOGI("Creating our AP \"%s\"...", intf.ssid);
             }
         }
@@ -383,12 +411,12 @@ protected:
         {
             // Сначала отключение
             wifi_info.intf[WIFI_INTF_STATION].state = WIFI_INTF_STATE_IDLE;
-            ESP_ERROR_CHECK(esp_wifi_disconnect());
+            esp_wifi_disconnect();
 
             const auto &intf = wifi_settings.intf[WIFI_INTF_STATION];
             if (intf.use)
             {
-            	memory_clear(&config.sta, sizeof(config.sta));
+                memory_clear(&config.sta, sizeof(config.sta));
 
                 // Имя, пароль
                 memcpy(config.sta.ssid, intf.ssid, sizeof(config.sta.ssid));
@@ -398,7 +426,7 @@ protected:
                 config.sta.channel = intf.channel;
 
                 // Применение
-                ESP_ERROR_CHECK(esp_wifi_set_config(ESP_IF_WIFI_STA, &config));
+                WIFI_CHECK(esp_wifi_set_config(ESP_IF_WIFI_STA, &config));
                 LOGI("Connecting to AP \"%s\"...", intf.ssid);
                 wifi_station_reconnect();
             }
@@ -519,11 +547,13 @@ protected:
 // Вывод в лог MAC адрес указанного интерфейса
 static void wifi_log_mac(const char name[], wifi_interface_t intf)
 {
-    uint8_t mac_raw[6];
-    tool_mac_buffer_t mac_str;
     // Получаем адрес
-    ESP_ERROR_CHECK(esp_wifi_get_mac(intf, mac_raw));
+    uint8_t mac_raw[6];
+    if (WIFI_CHECK(esp_wifi_get_mac(intf, mac_raw)))
+        return;
+
     // Конвертирование в строку и вывод
+    tool_mac_buffer_t mac_str;
     tool_mac_to_string(mac_raw, mac_str);
     LOGI("%s MAC %s", name, mac_str);
 }
@@ -533,7 +563,9 @@ static void wifi_log_country_info(void)
 {
     wifi_country_t info_country;
     // Получаем информацию о региональных настройках
-    ESP_ERROR_CHECK(esp_wifi_get_country(&info_country));
+    if (WIFI_CHECK(esp_wifi_get_country(&info_country)))
+        return;
+
     // Вывод
     LOGI("Country: %s", info_country.cc);
     LOGI("Max TX power: %d", info_country.max_tx_power);

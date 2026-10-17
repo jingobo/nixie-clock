@@ -465,8 +465,7 @@ hmi_rgb_t led_random_color_get(hmi_sat_t &hue_last, hmi_sat_t value)
     // Подбор оттенка
     constexpr const hmi_sat_t DELTA = 32;
     uint16_t hue = hue_last + DELTA + random_get(HMI_SAT_COUNT - DELTA * 2);
-    while (hue > HMI_SAT_MAX)
-        hue -= HMI_SAT_MAX;
+    hue %= HMI_SAT_COUNT;
     hue_last = (hmi_sat_t)hue;
     
     // Цвет в HSV

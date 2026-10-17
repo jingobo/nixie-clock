@@ -33,7 +33,6 @@ __task __noreturn void main(void)
     esp_init();
     led_init();
     neon_init();
-    temp_init();
     debug_init();
     light_init();
     nixie_init();

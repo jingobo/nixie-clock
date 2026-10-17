@@ -11,9 +11,9 @@ static wifi_settings_t wifi_settings @ STORAGE_SECTION =
     {
         // WIFI_INTF_STATION
         {
-            .use = true,
-            .ssid = "Vidikon45",
-            .password = "89156137267"
+            .use = false,
+            .ssid = "",
+            .password = ""
         },
         
         // WIFI_INTF_SOFTAP

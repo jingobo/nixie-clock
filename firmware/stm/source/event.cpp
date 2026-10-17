@@ -35,6 +35,7 @@ void event_t::process(void)
     if (event_list.active->empty())
         return;
     
+    // Переключение списков
     uint8_t i;
     IRQ_SAFE_ENTER();
         // Определяем какой список был активен
