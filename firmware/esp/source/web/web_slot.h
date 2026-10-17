@@ -1,55 +1,55 @@
-#ifndef __WEB_SLOT_H
+п»ї#ifndef __WEB_SLOT_H
 #define __WEB_SLOT_H
 
 #include <os.h>
 #include <lwip.h>
 
-// Буфер данных
+// Р‘СѓС„РµСЂ РґР°РЅРЅС‹С…
 typedef uint8_t web_slot_buffer_t[CONFIG_TCP_SND_BUF_DEFAULT];
 
-// Причина освобождения слота
+// РџСЂРёС‡РёРЅР° РѕСЃРІРѕР±РѕР¶РґРµРЅРёСЏ СЃР»РѕС‚Р°
 enum web_slot_free_reason_t
 {
-    // Нормальное закрытие с нашей стороны
+    // РќРѕСЂРјР°Р»СЊРЅРѕРµ Р·Р°РєСЂС‹С‚РёРµ СЃ РЅР°С€РµР№ СЃС‚РѕСЂРѕРЅС‹
     WEB_SLOT_FREE_REASON_INSIDE,
-    // Нормальное закрытие с чужой стороны
+    // РќРѕСЂРјР°Р»СЊРЅРѕРµ Р·Р°РєСЂС‹С‚РёРµ СЃ С‡СѓР¶РѕР№ СЃС‚РѕСЂРѕРЅС‹
     WEB_SLOT_FREE_REASON_OUTSIDE,
-    // Закрытие по причине ошибки сети
+    // Р—Р°РєСЂС‹С‚РёРµ РїРѕ РїСЂРёС‡РёРЅРµ РѕС€РёР±РєРё СЃРµС‚Рё
     WEB_SLOT_FREE_REASON_NETWORK,
-    // Переход на другой обработчик/протокол
+    // РџРµСЂРµС…РѕРґ РЅР° РґСЂСѓРіРѕР№ РѕР±СЂР°Р±РѕС‚С‡РёРє/РїСЂРѕС‚РѕРєРѕР»
     WEB_SLOT_FREE_REASON_MIGRATION,
 };
 
-// Предварительное объявление
+// РџСЂРµРґРІР°СЂРёС‚РµР»СЊРЅРѕРµ РѕР±СЉСЏРІР»РµРЅРёРµ
 class web_slot_socket_t;
 
-// Обработчик протокола
+// РћР±СЂР°Р±РѕС‚С‡РёРє РїСЂРѕС‚РѕРєРѕР»Р°
 class web_slot_handler_t
 {
-    // Дружеский класс слота сокета
+    // Р”СЂСѓР¶РµСЃРєРёР№ РєР»Р°СЃСЃ СЃР»РѕС‚Р° СЃРѕРєРµС‚Р°
     friend class web_slot_socket_t;
 protected:
-    // Используемый слот сокета
+    // РСЃРїРѕР»СЊР·СѓРµРјС‹Р№ СЃР»РѕС‚ СЃРѕРєРµС‚Р°
     web_slot_socket_t *socket = NULL;
 
-    // Получает, занят ли обработчик
+    // РџРѕР»СѓС‡Р°РµС‚, Р·Р°РЅСЏС‚ Р»Рё РѕР±СЂР°Р±РѕС‚С‡РёРє
     bool busy(void) const
     {
         return socket != NULL;
     }
 
-    // Освобождение обработчика
+    // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual void free(web_slot_free_reason_t reason)
     {
         assert(busy());
-        // Освобождение
+        // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ
         socket = NULL;
     }
 
-    // Обработка данных
+    // РћР±СЂР°Р±РѕС‚РєР° РґР°РЅРЅС‹С…
     virtual void execute(web_slot_buffer_t buffer) = 0;
 public:
-    // Выделение обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual bool allocate(web_slot_socket_t &socket)
     {
         if (busy())
@@ -59,23 +59,23 @@ public:
     }
 };
 
-// Базовый класс алокатора слотов обработчиков
+// Р‘Р°Р·РѕРІС‹Р№ РєР»Р°СЃСЃ Р°Р»РѕРєР°С‚РѕСЂР° СЃР»РѕС‚РѕРІ РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
 class web_slot_handler_allocator_t
 {
 public:
-    // Выделение слота обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ СЃР»РѕС‚Р° РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual web_slot_handler_t * allocate(web_slot_socket_t &slot) = 0;
 };
 
-// Шаблон алокатора слотов обработчиков
+// РЁР°Р±Р»РѕРЅ Р°Р»РѕРєР°С‚РѕСЂР° СЃР»РѕС‚РѕРІ РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
 template <typename HANDLER, int COUNT>
 class web_slot_handler_allocator_template_t : public web_slot_handler_allocator_t
 {
 protected:
-    // Список слотов обработчиков
+    // РЎРїРёСЃРѕРє СЃР»РѕС‚РѕРІ РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
     HANDLER handlers[COUNT];
 public:
-    // Выделение слота обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ СЃР»РѕС‚Р° РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual web_slot_handler_t * allocate(web_slot_socket_t &socket) override final
     {
         for (int i = 0; i < COUNT; i++)
@@ -85,91 +85,91 @@ public:
     }
 };
 
-// Слот для сокета
+// РЎР»РѕС‚ РґР»СЏ СЃРѕРєРµС‚Р°
 class web_slot_socket_t
 {
-    // BSD Сокет
+    // BSD РЎРѕРєРµС‚
     lwip_socket_t socket = LWIP_INVALID_SOCKET;
-    // Текущий слот обработчика
+    // РўРµРєСѓС‰РёР№ СЃР»РѕС‚ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     web_slot_handler_t *handler = NULL;
-    // Закрывается ли в данный момент соединение
+    // Р—Р°РєСЂС‹РІР°РµС‚СЃСЏ Р»Рё РІ РґР°РЅРЅС‹Р№ РјРѕРјРµРЅС‚ СЃРѕРµРґРёРЅРµРЅРёРµ
     bool closing = false;
-    // Адрес удаленной стороны
+    // РђРґСЂРµСЃ СѓРґР°Р»РµРЅРЅРѕР№ СЃС‚РѕСЂРѕРЅС‹
     char address[LWIP_IP_ADDRESS_BUFFER_SIZE + 6];
-    // Таймаут
+    // РўР°Р№РјР°СѓС‚
     struct
     {
-        // Время начала
+        // Р’СЂРµРјСЏ РЅР°С‡Р°Р»Р°
         os_tick_t start;
-        // Период срабатывания
+        // РџРµСЂРёРѕРґ СЃСЂР°Р±Р°С‚С‹РІР°РЅРёСЏ
         os_tick_t period;
     } timeout;
 
-    // Закрывает соединение
+    // Р—Р°РєСЂС‹РІР°РµС‚ СЃРѕРµРґРёРЅРµРЅРёРµ
     void close(void);
-    // Определение нормального закрытия сокета
+    // РћРїСЂРµРґРµР»РµРЅРёРµ РЅРѕСЂРјР°Р»СЊРЅРѕРіРѕ Р·Р°РєСЂС‹С‚РёСЏ СЃРѕРєРµС‚Р°
     void close_detect(void);
 
-    // Проверяет результат операции ввода/вывода
+    // РџСЂРѕРІРµСЂСЏРµС‚ СЂРµР·СѓР»СЊС‚Р°С‚ РѕРїРµСЂР°С†РёРё РІРІРѕРґР°/РІС‹РІРѕРґР°
     int32_t check_io(int32_t fb);
 public:
-    // Получает, занят ли слот
+    // РџРѕР»СѓС‡Р°РµС‚, Р·Р°РЅСЏС‚ Р»Рё СЃР»РѕС‚
     bool busy(void) const
     {
         return socket != LWIP_INVALID_SOCKET;
     }
 
-    // Вывод лога для теущего клиента
+    // Р’С‹РІРѕРґ Р»РѕРіР° РґР»СЏ С‚РµСѓС‰РµРіРѕ РєР»РёРµРЅС‚Р°
     void log(const char *format, ...) const;
 
-    // Сброс таймаута
+    // РЎР±СЂРѕСЃ С‚Р°Р№РјР°СѓС‚Р°
     void timeout_reset(void);
-    // Смена таймаута
+    // РЎРјРµРЅР° С‚Р°Р№РјР°СѓС‚Р°
     void timeout_change(uint32_t mills);
 
-    // Выделение слота
+    // Р’С‹РґРµР»РµРЅРёРµ СЃР»РѕС‚Р°
     bool allocate(web_slot_handler_allocator_t &initial_allocator, lwip_socket_t socket);
-    // Смена обработчика сокета
+    // РЎРјРµРЅР° РѕР±СЂР°Р±РѕС‚С‡РёРєР° СЃРѕРєРµС‚Р°
     void handler_change(web_slot_handler_t *new_handler, web_slot_free_reason_t reason);
-    // Освобождение слота
+    // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ СЃР»РѕС‚Р°
     void free(web_slot_free_reason_t reason);
 
-    // Приём данных
+    // РџСЂРёС‘Рј РґР°РЅРЅС‹С…
     int32_t read(web_slot_buffer_t buffer);
-    // Передача данных
+    // РџРµСЂРµРґР°С‡Р° РґР°РЅРЅС‹С…
     int32_t write(const web_slot_buffer_t buffer, int size);
 
-    // Обработка слота
+    // РћР±СЂР°Р±РѕС‚РєР° СЃР»РѕС‚Р°
     void execute(web_slot_buffer_t buffer);
 };
 
-// Базовый класс аллокатора слотов сокетов
+// Р‘Р°Р·РѕРІС‹Р№ РєР»Р°СЃСЃ Р°Р»Р»РѕРєР°С‚РѕСЂР° СЃР»РѕС‚РѕРІ СЃРѕРєРµС‚РѕРІ
 class web_slot_socket_allocator_t
 {
 public:
-    // Выделение слота сокета
+    // Р’С‹РґРµР»РµРЅРёРµ СЃР»РѕС‚Р° СЃРѕРєРµС‚Р°
     virtual web_slot_socket_t * allocate(lwip_socket_t s) = 0;
-    // Обработка всех слотов
+    // РћР±СЂР°Р±РѕС‚РєР° РІСЃРµС… СЃР»РѕС‚РѕРІ
     virtual void execute(web_slot_buffer_t buffer) = 0;
-    // Получает количество выделенных слотов
+    // РџРѕР»СѓС‡Р°РµС‚ РєРѕР»РёС‡РµСЃС‚РІРѕ РІС‹РґРµР»РµРЅРЅС‹С… СЃР»РѕС‚РѕРІ
     virtual uint8_t allocated_count(void) const = 0;
 };
 
-// Шаблон алокатора слотов сокетов
+// РЁР°Р±Р»РѕРЅ Р°Р»РѕРєР°С‚РѕСЂР° СЃР»РѕС‚РѕРІ СЃРѕРєРµС‚РѕРІ
 template <int COUNT>
 class web_slot_socket_allocator_template_t : public web_slot_socket_allocator_t
 {
-    // Список слотов сокетов
+    // РЎРїРёСЃРѕРє СЃР»РѕС‚РѕРІ СЃРѕРєРµС‚РѕРІ
     web_slot_socket_t sockets[COUNT];
-    // Аллокатор слотов обработчиков
+    // РђР»Р»РѕРєР°С‚РѕСЂ СЃР»РѕС‚РѕРІ РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
     web_slot_handler_allocator_t &allocator;
 public:
-    // Конструктор по умолчанию
+    // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
     web_slot_socket_allocator_template_t(web_slot_handler_allocator_t &_allocator)
         : allocator(_allocator)
     { }
 
-    // Выделение слота сокета
+    // Р’С‹РґРµР»РµРЅРёРµ СЃР»РѕС‚Р° СЃРѕРєРµС‚Р°
     virtual web_slot_socket_t * allocate(lwip_socket_t socket) override final
     {
         for (int i = 0; i < COUNT; i++)
@@ -178,14 +178,14 @@ public:
         return NULL;
     }
 
-    // Обработка всех слотов
+    // РћР±СЂР°Р±РѕС‚РєР° РІСЃРµС… СЃР»РѕС‚РѕРІ
     virtual void execute(web_slot_buffer_t buffer) override final
     {
         for (auto i = 0; i < COUNT; i++)
             sockets[i].execute(buffer);
     }
 
-    // Получает количество выделенных слотов
+    // РџРѕР»СѓС‡Р°РµС‚ РєРѕР»РёС‡РµСЃС‚РІРѕ РІС‹РґРµР»РµРЅРЅС‹С… СЃР»РѕС‚РѕРІ
     virtual uint8_t allocated_count(void) const override final
     {
         uint8_t result = 0;

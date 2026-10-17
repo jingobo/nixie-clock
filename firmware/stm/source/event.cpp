@@ -54,14 +54,16 @@ void event_t::process(void)
         auto &event = *event_list.item[i].head();
         // Проверка состояния
         assert(event.pending);
-        // Вызов события
-        event.handler();
-        // Удаляем из списка
-        event.unlink();
-        // Cбрасываем флаг ожидания
+        
         IRQ_CTX_DISABLE();
+            // Удаляем из списка
+            event.unlink();
+            // Cбрасываем флаг ожидания
             event.pending = false;
         IRQ_CTX_RESTORE();
+
+        // Вызов события
+        event.handler();
     } while (!event_list.item[i].empty());
 }
 

@@ -111,15 +111,18 @@ static bool ntime_try_host(const char *host)
         if (!lwip_socket_bio(socket_fd))
             break;
 
+        // Размер пакета (знаковое)
+        constexpr int32_t PACKET_SIZE = sizeof(packet);
+
         // Отправка запроса
-        if (lwip_send(socket_fd, &packet, sizeof(packet), 0) != sizeof(packet))
+        if (lwip_send(socket_fd, &packet, sizeof(packet), 0) != PACKET_SIZE)
         {
             LOGW("Send failed!");
             break;
         }
 
         // Получение ответа
-        if (lwip_recv(socket_fd, &packet, sizeof(packet), 0) < sizeof(packet))
+        if (lwip_recv(socket_fd, &packet, sizeof(packet), 0) < PACKET_SIZE)
         {
             LOGW("Not answered!");
             break;

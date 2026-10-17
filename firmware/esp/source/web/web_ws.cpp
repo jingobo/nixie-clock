@@ -1,36 +1,36 @@
-#include "web_ws.h"
+п»ї#include "web_ws.h"
 
 void web_ws_handler_t::free(web_slot_free_reason_t reason)
 {
-    // Базовый метод
+    // Р‘Р°Р·РѕРІС‹Р№ РјРµС‚РѕРґ
     web_slot_handler_t::free(reason);
-    // Сброс
+    // РЎР±СЂРѕСЃ
     reset();
 }
 
 void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
 {
     assert(busy());
-    // Обработка чтения
+    // РћР±СЂР°Р±РѕС‚РєР° С‡С‚РµРЅРёСЏ
     auto transfered = socket->read(buffer);
-    // Если соединение закрыто или ничего не получили
+    // Р•СЃР»Рё СЃРѕРµРґРёРЅРµРЅРёРµ Р·Р°РєСЂС‹С‚Рѕ РёР»Рё РЅРёС‡РµРіРѕ РЅРµ РїРѕР»СѓС‡РёР»Рё
     if (transfered <= 0)
         return;
     auto readed = (size_t)transfered;
     for (size_t offset = 0; readed > 0;)
     {
-        // Определяем сколько нужно прочитать
+        // РћРїСЂРµРґРµР»СЏРµРј СЃРєРѕР»СЊРєРѕ РЅСѓР¶РЅРѕ РїСЂРѕС‡РёС‚Р°С‚СЊ
         auto r = frame.in.remain;
         if (r > readed)
             r = readed;
-        // Чтение во входящий буфер
+        // Р§С‚РµРЅРёРµ РІРѕ РІС…РѕРґСЏС‰РёР№ Р±СѓС„РµСЂ
         memcpy(frame.in.buffer + frame.in.offset.state, buffer + offset, r);
-        // Смещение
+        // РЎРјРµС‰РµРЅРёРµ
         offset += r;
         readed -= r;
         frame.in.remain -= r;
         frame.in.offset.state += r;
-        // Если состояние еще не завершилось
+        // Р•СЃР»Рё СЃРѕСЃС‚РѕСЏРЅРёРµ РµС‰Рµ РЅРµ Р·Р°РІРµСЂС€РёР»РѕСЃСЊ
         if (frame.in.remain > 0)
             continue;
         switch (frame.in.state)
@@ -39,56 +39,56 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
                 switch (frame.in.header.control.length)
                 {
                     case 126:
-                        // 16 бит
+                        // 16 Р±РёС‚
                         frame.in.state_set(STATE_LENGTH);
                         break;
                     case 127:
-                        // 64 бит
+                        // 64 Р±РёС‚
                         socket->free(WEB_SLOT_FREE_REASON_INSIDE);
                         return;
                     default:
-                        // 7 бит
+                        // 7 Р±РёС‚
                         frame.in.header.extend[0] = 0;
                         frame.in.header.extend[1] = frame.in.header.control.length;
-                        // Переход к данным или маске
+                        // РџРµСЂРµС…РѕРґ Рє РґР°РЅРЅС‹Рј РёР»Рё РјР°СЃРєРµ
                         frame.in.mask_or_data(WEB_WS_HEADER_EXTEND_LENGTH_SIZE);
                         break;
                 }
                 break;
             case STATE_LENGTH:
-                // Переход к данным или маске
+                // РџРµСЂРµС…РѕРґ Рє РґР°РЅРЅС‹Рј РёР»Рё РјР°СЃРєРµ
                 frame.in.mask_or_data(0);
                 break;
             case STATE_MASK:
-                // Переход к данным
+                // РџРµСЂРµС…РѕРґ Рє РґР°РЅРЅС‹Рј
                 frame.in.state_set(STATE_DATA);
                 break;
             case STATE_DATA:
                 // XOR
                 for (r = 0; r < frame.in.offset.payload; r++)
                     frame.in.payload[r] ^= frame.in.header.extend[WEB_WS_HEADER_EXTEND_LENGTH_SIZE + r % WEB_WS_HEADER_EXTEND_MASK_SIZE];
-                // Сброс автомата
+                // РЎР±СЂРѕСЃ Р°РІС‚РѕРјР°С‚Р°
                 frame.in.state_set(STATE_CONTROL);
-                // Если фрейм не последний
+                // Р•СЃР»Рё С„СЂРµР№Рј РЅРµ РїРѕСЃР»РµРґРЅРёР№
                 if (!frame.in.header.control.fin)
                     break;
-                // Анализ опкода
+                // РђРЅР°Р»РёР· РѕРїРєРѕРґР°
                 switch (frame.in.header.control.code)
                 {
                     case WEB_WS_OPCODE_TEXT:
-                        // Текстовые фреймы не обрабатываем
+                        // РўРµРєСЃС‚РѕРІС‹Рµ С„СЂРµР№РјС‹ РЅРµ РѕР±СЂР°Р±Р°С‚С‹РІР°РµРј
                         socket->log("Received text frame...skip");
                         break;
                     case WEB_WS_OPCODE_BINARY:
                         receive_event(frame.in.payload, frame.in.offset.payload);
                         break;
                     case WEB_WS_OPCODE_CLOSE:
-                        // Нормальное закрытие
+                        // РќРѕСЂРјР°Р»СЊРЅРѕРµ Р·Р°РєСЂС‹С‚РёРµ
                         socket->timeout_change(1000);
                         socket->free(WEB_SLOT_FREE_REASON_OUTSIDE);
                         return;
                     case WEB_WS_OPCODE_PING:
-                        // Пинг, отправляем ответ
+                        // РџРёРЅРі, РѕС‚РїСЂР°РІР»СЏРµРј РѕС‚РІРµС‚
                         transmit(WEB_WS_OPCODE_PONG, frame.in.payload, frame.in.offset.payload);
                         socket->log("Received ping frame");
                         break;
@@ -99,7 +99,7 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
                 frame.in.offset.payload = 0;
                 break;
         }
-        // Проверка длинны полезных данных
+        // РџСЂРѕРІРµСЂРєР° РґР»РёРЅРЅС‹ РїРѕР»РµР·РЅС‹С… РґР°РЅРЅС‹С…
         if (frame.in.offset.payload > WEB_WS_PAYLOAD_SIZE)
         {
             socket->free(WEB_SLOT_FREE_REASON_INSIDE);
@@ -110,10 +110,10 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
 
 void web_ws_handler_t::process_out(web_slot_buffer_t buffer)
 {
-    // Обработка записи
+    // РћР±СЂР°Р±РѕС‚РєР° Р·Р°РїРёСЃРё
     if (!busy())
         return;
-    // Если все данные отправлены
+    // Р•СЃР»Рё РІСЃРµ РґР°РЅРЅС‹Рµ РѕС‚РїСЂР°РІР»РµРЅС‹
     if (frame.out.remain <= 0)
     {
         transmit_event();
@@ -121,10 +121,10 @@ void web_ws_handler_t::process_out(web_slot_buffer_t buffer)
             return;
     }
     auto transfered = socket->write(frame.out.buffer + frame.out.offset, (int)frame.out.remain);
-    // Если соединение закрыто или ничего не передали
+    // Р•СЃР»Рё СЃРѕРµРґРёРЅРµРЅРёРµ Р·Р°РєСЂС‹С‚Рѕ РёР»Рё РЅРёС‡РµРіРѕ РЅРµ РїРµСЂРµРґР°Р»Рё
     if (transfered <= 0)
         return;
-    // Если что то передали
+    // Р•СЃР»Рё С‡С‚Рѕ С‚Рѕ РїРµСЂРµРґР°Р»Рё
     auto written = (size_t)transfered;
     frame.out.remain -= written;
     frame.out.offset += written;
@@ -132,15 +132,15 @@ void web_ws_handler_t::process_out(web_slot_buffer_t buffer)
 
 bool web_ws_handler_t::transmit(uint8_t code, const void *source, size_t size)
 {
-    // Проверка аргументов
+    // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
     assert(source != NULL && size <= WEB_WS_PAYLOAD_SIZE);
-    // Если что то отправляем
+    // Р•СЃР»Рё С‡С‚Рѕ С‚Рѕ РѕС‚РїСЂР°РІР»СЏРµРј
     if (frame.out.remain > 0)
     {
         socket->log("Already transmitted!");
         return false;
     }
-    // Формирование фрейма
+    // Р¤РѕСЂРјРёСЂРѕРІР°РЅРёРµ С„СЂРµР№РјР°
     auto dest = frame.out.buffer + WEB_WS_HEADER_CONTROL_SIZE;
     frame.out.header.control.code = code;
     frame.out.remain = size + WEB_WS_HEADER_CONTROL_SIZE;
@@ -150,14 +150,14 @@ bool web_ws_handler_t::transmit(uint8_t code, const void *source, size_t size)
     {
         dest += WEB_WS_HEADER_EXTEND_LENGTH_SIZE;
         frame.out.remain += WEB_WS_HEADER_EXTEND_LENGTH_SIZE;
-        // Расширенная длинна
+        // Р Р°СЃС€РёСЂРµРЅРЅР°СЏ РґР»РёРЅРЅР°
         frame.out.header.control.length = 126;
         frame.out.header.extend[0] = (uint8_t)(size >> 8);
         frame.out.header.extend[1] = (uint8_t)(size >> 0);
     }
-    // Данные
+    // Р”Р°РЅРЅС‹Рµ
     memcpy(dest, source, size);
-    // Смещения
+    // РЎРјРµС‰РµРЅРёСЏ
     frame.out.offset = 0;
     return true;
 }

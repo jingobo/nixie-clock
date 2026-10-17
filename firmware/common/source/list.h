@@ -152,6 +152,10 @@ public:
     // Расцепление элемента из списка
     RAM_IAR
     list_item_t * unlink(list_side_t side = LIST_SIDE_NEXT);
+
+    // Попытка расцепления элемента из списка
+    RAM_IAR
+    list_item_t * unlink_try(list_side_t side = LIST_SIDE_NEXT);
     
     // Связка со списком
     RAM_IAR

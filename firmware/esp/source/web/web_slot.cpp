@@ -1,4 +1,4 @@
-#include <io.h>
+п»ї#include <io.h>
 #include <log.h>
 #include "web_slot.h"
 
@@ -25,24 +25,24 @@ void web_slot_socket_t::timeout_change(uint32_t mills)
 bool web_slot_socket_t::allocate(web_slot_handler_allocator_t &initial_allocator, lwip_socket_t socket)
 {
     assert(socket > LWIP_INVALID_SOCKET);
-    // Занят ли слот
+    // Р—Р°РЅСЏС‚ Р»Рё СЃР»РѕС‚
     if (busy())
         return false;
-    // Инициализация полей
+    // РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РїРѕР»РµР№
     this->socket = socket;
-    // Получаем удаленный адрес
+    // РџРѕР»СѓС‡Р°РµРј СѓРґР°Р»РµРЅРЅС‹Р№ Р°РґСЂРµСЃ
     sockaddr_in addr;
     auto len = (socklen_t)sizeof(addr);
     lwip_getpeername(socket, (struct sockaddr*)&addr, &len);
     lwip_ip2string(addr.sin_addr, address);
     sprintf(address + strlen(address), ":%d", ntohs(addr.sin_port));
-    // Вывод в лог
+    // Р’С‹РІРѕРґ РІ Р»РѕРі
     log("Connected", socket);
-    // Установка начального таймаута в 500 мС
+    // РЈСЃС‚Р°РЅРѕРІРєР° РЅР°С‡Р°Р»СЊРЅРѕРіРѕ С‚Р°Р№РјР°СѓС‚Р° РІ 500 РјРЎ
     timeout_change(500);
-    // Выделение обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     handler_change(initial_allocator.allocate(*this), WEB_SLOT_FREE_REASON_MIGRATION);
-    // Проверка обработчика
+    // РџСЂРѕРІРµСЂРєР° РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     if (handler == NULL)
     {
         log("Unable to allocate initial handler slot!");
@@ -61,7 +61,7 @@ void web_slot_socket_t::handler_change(web_slot_handler_t *new_handler, web_slot
 void web_slot_socket_t::close_detect(void)
 {
     assert(busy() && closing);
-    // Проверяем, можем ли записать данные в сокет
+    // РџСЂРѕРІРµСЂСЏРµРј, РјРѕР¶РµРј Р»Рё Р·Р°РїРёСЃР°С‚СЊ РґР°РЅРЅС‹Рµ РІ СЃРѕРєРµС‚
     fd_set fd;
     FD_ZERO(&fd);
     FD_SET(socket, &fd);
@@ -73,7 +73,7 @@ void web_slot_socket_t::close_detect(void)
         close();
         return;
     }
-    // Проверяем открытость сокета
+    // РџСЂРѕРІРµСЂСЏРµРј РѕС‚РєСЂС‹С‚РѕСЃС‚СЊ СЃРѕРєРµС‚Р°
     if (check_io(lwip_recv(socket, &tv, sizeof(tv), 0)) >= 0)
         return;
 
@@ -85,7 +85,7 @@ void web_slot_socket_t::close(void)
 {
     assert(busy());
     closing = false;
-    // Закрытие сокета
+    // Р—Р°РєСЂС‹С‚РёРµ СЃРѕРєРµС‚Р°
     lwip_close(socket);
     socket = LWIP_INVALID_SOCKET;
 }
@@ -93,7 +93,7 @@ void web_slot_socket_t::close(void)
 void web_slot_socket_t::free(web_slot_free_reason_t reason)
 {
     assert(busy());
-    // Вывод в лог
+    // Р’С‹РІРѕРґ РІ Р»РѕРі
     switch (reason)
     {
         case WEB_SLOT_FREE_REASON_INSIDE:
@@ -112,7 +112,7 @@ void web_slot_socket_t::free(web_slot_free_reason_t reason)
             assert(false);
             break;
     }
-    // Освобождение обработчика
+    // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     handler_change(NULL, reason);
 }
 
@@ -125,9 +125,9 @@ void web_slot_socket_t::execute(web_slot_buffer_t buffer)
         close_detect();
         return;
     }
-    // Передача обработчику
+    // РџРµСЂРµРґР°С‡Р° РѕР±СЂР°Р±РѕС‚С‡РёРєСѓ
     handler->execute(buffer);
-    // Обработка таймаута
+    // РћР±СЂР°Р±РѕС‚РєР° С‚Р°Р№РјР°СѓС‚Р°
     if (timeout.period > 0 && os_tick_get() - timeout.start >= timeout.period)
     {
         log("Timeout!");
@@ -137,32 +137,32 @@ void web_slot_socket_t::execute(web_slot_buffer_t buffer)
 
 int32_t web_slot_socket_t::check_io(int32_t fb)
 {
-    // Если соедиение закрыто
+    // Р•СЃР»Рё СЃРѕРµРґРёРµРЅРёРµ Р·Р°РєСЂС‹С‚Рѕ
     if (fb == 0)
         return -1;
-    // Если нет ошибки
+    // Р•СЃР»Рё РЅРµС‚ РѕС€РёР±РєРё
     if (fb > 0)
     {
         timeout_reset();
         return fb;
     }
-    // Анализ ошибки
+    // РђРЅР°Р»РёР· РѕС€РёР±РєРё
     switch (errno)
     {
-        // Нет ошибки, повторить
+        // РќРµС‚ РѕС€РёР±РєРё, РїРѕРІС‚РѕСЂРёС‚СЊ
         case EWOULDBLOCK:
             return 0;
     }
-    // Сетевая ошибка
+    // РЎРµС‚РµРІР°СЏ РѕС€РёР±РєР°
     return -1;
 }
 
 int32_t web_slot_socket_t::read(web_slot_buffer_t buffer)
 {
     assert(buffer != NULL);
-    // Чтение
+    // Р§С‚РµРЅРёРµ
     auto result = check_io(lwip_recv(socket, buffer, sizeof(web_slot_buffer_t), 0));
-    // Если соедиение закрыто
+    // Р•СЃР»Рё СЃРѕРµРґРёРµРЅРёРµ Р·Р°РєСЂС‹С‚Рѕ
     if (result < 0)
         free(WEB_SLOT_FREE_REASON_NETWORK);
     return result;
@@ -171,9 +171,9 @@ int32_t web_slot_socket_t::read(web_slot_buffer_t buffer)
 int32_t web_slot_socket_t::write(const web_slot_buffer_t buffer, int size)
 {
     assert(size > 0);
-    // Запись
+    // Р—Р°РїРёСЃСЊ
     auto result = check_io(lwip_send(socket, buffer, size, 0));
-    // Если соедиение закрыто
+    // Р•СЃР»Рё СЃРѕРµРґРёРµРЅРёРµ Р·Р°РєСЂС‹С‚Рѕ
     if (result < 0)
         free(WEB_SLOT_FREE_REASON_NETWORK);
     return result;

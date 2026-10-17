@@ -188,6 +188,13 @@ bool ipc_link_t::packet_input(const ipc_packet_t &packet)
         }
     }
     
+    // Неизвестный код команды
+    if (packet.dll.opcode >= IPC_OPCODE_LIMIT)
+    {
+        reset_layer(RESET_REASON_CORRUPTION);
+        return false;
+    }
+    
     // Обработка команды управления потоком
     if (packet.dll.opcode == IPC_OPCODE_FLOW)
     {
@@ -214,7 +221,7 @@ bool ipc_link_t::packet_input(const ipc_packet_t &packet)
     // Команда управления потоком уже обработана
     if (packet.dll.opcode == IPC_OPCODE_FLOW)
         return false;
-    
+        
     // Используем
     rx.use(slot);
     slot.packet = packet;
@@ -466,7 +473,13 @@ bool ipc_handler_host_t::packet_process(const ipc_packet_t &packet, const args_t
         processing.offset = 0;
     }
     
-    assert(processing.handler != NULL);
+    // Если обработчик не нейден
+    if (processing.handler == NULL)
+    {
+        // Ситуация возможна (для отладки)
+        assert(false);
+        return false;
+    }
     
     // Получаем направление и команду
     auto dir = packet.dll.dir;

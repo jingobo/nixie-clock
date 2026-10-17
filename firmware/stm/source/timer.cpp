@@ -26,7 +26,10 @@ static struct
 
 // Общее количество тиков
 static uint32_t timer_ticks_total = 0;
-// Последнее значение регистра CNT
+
+// Последнее значение регистра CNT (для прерывания)
+static timer_period_t timer_isr_cnt = 0;
+// Последнее значение регистра CNT (для количества тиков)
 static __no_init timer_period_t timer_ticks_cnt;
 
 // Событие вызова обработчиков сработавших таймеров
@@ -90,11 +93,18 @@ void timer_t::start(uint32_t interval, timer_flag_t flags)
                 LIST_SIDE_HEAD :
                 LIST_SIDE_LAST);
         
-        // Периоды
-        current = interval;
-        reload = (flags & TIMER_FLAG_LOOP) ? interval : 0;
+        // Текущее время
+        auto dx = (timer_period_t)TIM3->CNT;
+        dx -= timer_isr_cnt;
+        current = interval + dx;
+        
+        // Период
+        reload = (flags & TIMER_FLAG_LOOP) != 0 ? 
+            interval : 
+            0;
+        
         // Вызов из прерывания?
-        call_from_irq = (flags & TIMER_FLAG_CIRQ) > 0;
+        call_from_irq = (flags & TIMER_FLAG_CIRQ) != 0;
 
         // Форсирование срабатывания прерывания
         timer_ccr_inc(TIMER_PERIOD_MIN);
@@ -115,29 +125,31 @@ void timer_t::start_us(uint32_t us, timer_flag_t flags)
     start(us / TIMER_US_PER_TICK, flags);
 }
 
-bool timer_t::stop(void)
+void timer_t::stop(void)
 {
     // Отключаем все прерывания
     IRQ_SAFE_ENTER();
-        // Удаление из списка обработки
-        const auto result = active.linked();
-        if (result)
-            active.unlink();
+        // Удаление из списков
+        active.unlink_try();
+        raised.unlink_try();
     // Восстановление прерываний
     IRQ_SAFE_LEAVE();
-    
-    return result;
 }
 
 void timer_t::call_event_cb(void)
 {
     // Отключаем все прерывания
     IRQ_SAFE_ENTER();
-        for (auto wrap = timer_list.raised.head(); wrap != NULL;)
+        for (;;)
         {
+            // Первый из списка
+            const auto wrap = timer_list.raised.head();
+            if (wrap == nullptr)
+                break;
+            
             auto &timer = wrap->timer;
-            // Переход к следующему элементу
-            wrap = (timer_wrap_t *)wrap->unlink();
+            // Снятие до вызова обработчика
+            wrap->unlink();
             // Обработка тика таймера
             IRQ_CTX_RESTORE();
                 timer.handler();
@@ -151,10 +163,8 @@ RAM_IAR
 IRQ_ROUTINE
 void timer_t::interrupt_htim(void)
 {
-    // Последнее значение регистра CNT
-    static timer_period_t cnt = 0;
     // Опрделеение разницы времени в тиках
-    const auto dx = timer_cnt_delta(cnt);
+    const auto dx = timer_cnt_delta(timer_isr_cnt);
     
     // Общее количество тиков
     timer_ticks_total_update();

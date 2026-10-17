@@ -1,12 +1,12 @@
-#ifndef __HTTPD_H
+п»ї#ifndef __HTTPD_H
 #define __HTTPD_H
 
 #include <ipc.h>
 
-// Процессор входящих пактов для Web
+// РџСЂРѕС†РµСЃСЃРѕСЂ РІС…РѕРґСЏС‰РёС… РїР°РєС‚РѕРІ РґР»СЏ Web
 extern ipc_processor_proxy_t httpd_processor_in;
 
-// Инициализация веб сервера
+// РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ РІРµР± СЃРµСЂРІРµСЂР°
 void httpd_init(void);
 
 #endif // __HTTPD_H

@@ -83,7 +83,7 @@ public:
     void start_hz(float_t hz, timer_flag_t flags = TIMER_FLAG_NONE);
     void start_us(uint32_t us, timer_flag_t flags = TIMER_FLAG_NONE);
     // Стоп таймера
-    bool stop(void);
+    void stop(void);
     
     // Обработка таймеров в прерывании
     static void interrupt_htim(void);

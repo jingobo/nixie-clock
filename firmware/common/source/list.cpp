@@ -88,6 +88,15 @@ list_item_t * list_item_t::unlink(list_side_t side)
     return result;
 }
 
+RAM_IAR
+list_item_t * list_item_t::unlink_try(list_side_t side)
+{
+    if (unlinked())
+        return nullptr;
+    
+    return unlink(side);
+}
+
 RAM_GCC
 size_t list_item_t::count(list_side_t side) const
 {

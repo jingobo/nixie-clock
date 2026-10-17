@@ -1,4 +1,4 @@
-#include "wifi.h"
+п»ї#include "wifi.h"
 #include "httpd.h"
 
 #include <os.h>
@@ -11,59 +11,59 @@
 #include <web/web_slot.h>
 #include <web/web_http.h>
 
-// Имя модуля для логирования
+// РРјСЏ РјРѕРґСѓР»СЏ РґР»СЏ Р»РѕРіРёСЂРѕРІР°РЅРёСЏ
 LOG_TAG_DECL("HTTPD");
 
-// Максимальное количество клиентов
+// РњР°РєСЃРёРјР°Р»СЊРЅРѕРµ РєРѕР»РёС‡РµСЃС‚РІРѕ РєР»РёРµРЅС‚РѕРІ
 #define HTTPD_MAX_ALL_SOCKETS       CONFIG_LWIP_MAX_ACTIVE_TCP
-// Максимальное количество WEB-сокетов
+// РњР°РєСЃРёРјР°Р»СЊРЅРѕРµ РєРѕР»РёС‡РµСЃС‚РІРѕ WEB-СЃРѕРєРµС‚РѕРІ
 #define HTTPD_MAX_WEB_SOCKETS       1
-// Максимальное количество HTTO-сокетов
+// РњР°РєСЃРёРјР°Р»СЊРЅРѕРµ РєРѕР»РёС‡РµСЃС‚РІРѕ HTTO-СЃРѕРєРµС‚РѕРІ
 #define HTTPD_MAX_HTTP_SOCKETS      (HTTPD_MAX_ALL_SOCKETS - HTTPD_MAX_WEB_SOCKETS)
 
-// Размер опкода IPC в потоке WS в байтах
+// Р Р°Р·РјРµСЂ РѕРїРєРѕРґР° IPC РІ РїРѕС‚РѕРєРµ WS РІ Р±Р°Р№С‚Р°С…
 #define HTTPD_WS_IPC_OPCODE_SIZE    1
 
-// Состояния буфера IPC
+// РЎРѕСЃС‚РѕСЏРЅРёСЏ Р±СѓС„РµСЂР° IPC
 enum httpd_ipc_state_t
 {
-    // Данных к передаче нет
+    // Р”Р°РЅРЅС‹С… Рє РїРµСЂРµРґР°С‡Рµ РЅРµС‚
     HTTPD_IPC_STATE_IDLE,
-    // Передать ошибку
+    // РџРµСЂРµРґР°С‚СЊ РѕС€РёР±РєСѓ
     HTTPD_IPC_STATE_ERROR,
-    // Есть нормальные данные
+    // Р•СЃС‚СЊ РЅРѕСЂРјР°Р»СЊРЅС‹Рµ РґР°РЅРЅС‹Рµ
     HTTPD_IPC_STATE_NORMAL,
 };
 
-// Данные между веб сокетом и системой IPC
+// Р”Р°РЅРЅС‹Рµ РјРµР¶РґСѓ РІРµР± СЃРѕРєРµС‚РѕРј Рё СЃРёСЃС‚РµРјРѕР№ IPC
 static struct
 {
-    // Промежуточный буфер
+    // РџСЂРѕРјРµР¶СѓС‚РѕС‡РЅС‹Р№ Р±СѓС„РµСЂ
     uint8_t buffer[WEB_WS_PAYLOAD_SIZE];
-    // Размер заполдненных данных в буфере
+    // Р Р°Р·РјРµСЂ Р·Р°РїРѕР»РґРЅРµРЅРЅС‹С… РґР°РЅРЅС‹С… РІ Р±СѓС„РµСЂРµ
     size_t size;
-    // Мьютекс синхронизации
+    // РњСЊСЋС‚РµРєСЃ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё
     os_mutex_t mutex;
-    // Состояние буфера
+    // РЎРѕСЃС‚РѕСЏРЅРёРµ Р±СѓС„РµСЂР°
     httpd_ipc_state_t state = HTTPD_IPC_STATE_IDLE;
 } httpd_ipc_data;
 
-// Класс реализации обработчиков чтения/записи веб сокетов
+// РљР»Р°СЃСЃ СЂРµР°Р»РёР·Р°С†РёРё РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ С‡С‚РµРЅРёСЏ/Р·Р°РїРёСЃРё РІРµР± СЃРѕРєРµС‚РѕРІ
 class httpd_ws_handler_t : public web_ws_handler_t
 {
 protected:
-    // Событие передачи данных (бинарных)
+    // РЎРѕР±С‹С‚РёРµ РїРµСЂРµРґР°С‡Рё РґР°РЅРЅС‹С… (Р±РёРЅР°СЂРЅС‹С…)
     virtual void transmit_event(void) override final
     {
-        // Синхронизация
+        // РЎРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ
         httpd_ipc_data.mutex.enter();
             switch (httpd_ipc_data.state)
             {
                 case HTTPD_IPC_STATE_IDLE:
-                    // Простой
+                    // РџСЂРѕСЃС‚РѕР№
                     break;
                 case HTTPD_IPC_STATE_ERROR:
-                    // Ошибка
+                    // РћС€РёР±РєР°
                     {
                         const ipc_opcode_t opcode = IPC_OPCODE_FLOW;
                         if (transmit(&opcode, sizeof(opcode)))
@@ -71,7 +71,7 @@ protected:
                     }
                     break;
                 case HTTPD_IPC_STATE_NORMAL:
-                    // Ответ
+                    // РћС‚РІРµС‚
                     if (transmit(httpd_ipc_data.buffer, httpd_ipc_data.size))
                         httpd_ipc_data.state = HTTPD_IPC_STATE_IDLE;
                     break;
@@ -81,76 +81,76 @@ protected:
         httpd_ipc_data.mutex.leave();
     }
 
-    // Событие приёма данных (бинарных)
+    // РЎРѕР±С‹С‚РёРµ РїСЂРёС‘РјР° РґР°РЅРЅС‹С… (Р±РёРЅР°СЂРЅС‹С…)
     virtual void receive_event(const uint8_t *data, size_t size) override final
     {
-        // Размер должен быть минимум 1 байт (опкод)
+        // Р Р°Р·РјРµСЂ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РјРёРЅРёРјСѓРј 1 Р±Р°Р№С‚ (РѕРїРєРѕРґ)
         if (size < HTTPD_WS_IPC_OPCODE_SIZE)
         {
             socket->log("Short packet size: %d!", size);
             return;
         }
-        // Передача в IPC
-        // Проверка команды
+        // РџРµСЂРµРґР°С‡Р° РІ IPC
+        // РџСЂРѕРІРµСЂРєР° РєРѕРјР°РЅРґС‹
         auto opcode = (ipc_opcode_t)data[0];
         if (opcode >= IPC_OPCODE_LIMIT)
         {
             socket->log("Invalid opcode: %d!", opcode);
             return;
         }
-        // Разбитие данных на пакеты IPC, синхронизация мьютексом не требуется
+        // Р Р°Р·Р±РёС‚РёРµ РґР°РЅРЅС‹С… РЅР° РїР°РєРµС‚С‹ IPC, СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ РјСЊСЋС‚РµРєСЃРѕРј РЅРµ С‚СЂРµР±СѓРµС‚СЃСЏ
         httpd_ipc_data.state = ipc_processor_t::data_split(core_processor_out.web, opcode, IPC_DIR_REQUEST, data + HTTPD_WS_IPC_OPCODE_SIZE, size - HTTPD_WS_IPC_OPCODE_SIZE) ?
                 HTTPD_IPC_STATE_IDLE :
                 HTTPD_IPC_STATE_ERROR;
     }
 public:
-    // Выделение обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual bool allocate(web_slot_socket_t &socket) override final
     {
         auto result = web_ws_handler_t::allocate(socket);
         if (result)
-            // Сброс передаваемых данных
+            // РЎР±СЂРѕСЃ РїРµСЂРµРґР°РІР°РµРјС‹С… РґР°РЅРЅС‹С…
             httpd_ipc_data.state = HTTPD_IPC_STATE_IDLE;
         return result;
     }
 };
 
-// Аллокатор слотов WS обработчиков
+// РђР»Р»РѕРєР°С‚РѕСЂ СЃР»РѕС‚РѕРІ WS РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
 static web_slot_handler_allocator_template_t<httpd_ws_handler_t, HTTPD_MAX_WEB_SOCKETS> httpd_ws_handlers;
-// Аллокатор слотов HTTP обработчиков
+// РђР»Р»РѕРєР°С‚РѕСЂ СЃР»РѕС‚РѕРІ HTTP РѕР±СЂР°Р±РѕС‚С‡РёРєРѕРІ
 static web_http_handler_allocator_template_t<HTTPD_MAX_HTTP_SOCKETS> httpd_web_handlers(httpd_ws_handlers);
-// Аллокатор слотов сокетов
+// РђР»Р»РѕРєР°С‚РѕСЂ СЃР»РѕС‚РѕРІ СЃРѕРєРµС‚РѕРІ
 static web_slot_socket_allocator_template_t<HTTPD_MAX_ALL_SOCKETS> httpd_socket_handlers(httpd_web_handlers);
 
-// Задача обработки клиентских сокетов
+// Р—Р°РґР°С‡Р° РѕР±СЂР°Р±РѕС‚РєРё РєР»РёРµРЅС‚СЃРєРёС… СЃРѕРєРµС‚РѕРІ
 static class httpd_client_task_t : public os_task_base_t
 {
-    // Очередь новых сокетов
+    // РћС‡РµСЂРµРґСЊ РЅРѕРІС‹С… СЃРѕРєРµС‚РѕРІ
     const xQueueHandle queue;
-    // Для временного хранения нового сокета
+    // Р”Р»СЏ РІСЂРµРјРµРЅРЅРѕРіРѕ С…СЂР°РЅРµРЅРёСЏ РЅРѕРІРѕРіРѕ СЃРѕРєРµС‚Р°
     lwip_socket_t socket;
-    // Промежуточный буфер для обработки данных
+    // РџСЂРѕРјРµР¶СѓС‚РѕС‡РЅС‹Р№ Р±СѓС„РµСЂ РґР»СЏ РѕР±СЂР°Р±РѕС‚РєРё РґР°РЅРЅС‹С…
     web_slot_buffer_t buffer;
 protected:
-    // Обработчик задачи
+    // РћР±СЂР°Р±РѕС‚С‡РёРє Р·Р°РґР°С‡Рё
     virtual void execute(void) override final
     {
         uint8_t allocated_last = UINT8_MAX;
-        // Обработка
+        // РћР±СЂР°Р±РѕС‚РєР°
         for (;;)
         {
-            // Пробуем достать нового клиента
+            // РџСЂРѕР±СѓРµРј РґРѕСЃС‚Р°С‚СЊ РЅРѕРІРѕРіРѕ РєР»РёРµРЅС‚Р°
             if (xQueueReceive(queue, &socket, OS_MS_TO_TICKS(20)) > 0)
                 if (httpd_socket_handlers.allocate(socket) == NULL)
                 {
-                    // Закрытие сокета
+                    // Р—Р°РєСЂС‹С‚РёРµ СЃРѕРєРµС‚Р°
                     lwip_close(socket);
-                    // Лог
+                    // Р›РѕРі
                     LOGW("Free client slot not found!");
                 }
-            // Обработка текущих клиентов
+            // РћР±СЂР°Р±РѕС‚РєР° С‚РµРєСѓС‰РёС… РєР»РёРµРЅС‚РѕРІ
             httpd_socket_handlers.execute(buffer);
-            // Вывод количества выделенных слотов
+            // Р’С‹РІРѕРґ РєРѕР»РёС‡РµСЃС‚РІР° РІС‹РґРµР»РµРЅРЅС‹С… СЃР»РѕС‚РѕРІ
             auto allocated = httpd_socket_handlers.allocated_count();
             if (allocated_last != allocated)
             {
@@ -161,7 +161,7 @@ protected:
         }
     }
 public:
-    // Конструктор по умолчанию
+    // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
     httpd_client_task_t(void) :
         os_task_base_t("httpd-client", true),
         queue(xQueueCreate(HTTPD_MAX_ALL_SOCKETS, sizeof(lwip_socket_t)))
@@ -169,53 +169,53 @@ public:
         assert(OS_CHECK_HANDLE(queue));
     }
 
-    // Добавление нового клиента в обработку
+    // Р”РѕР±Р°РІР»РµРЅРёРµ РЅРѕРІРѕРіРѕ РєР»РёРµРЅС‚Р° РІ РѕР±СЂР°Р±РѕС‚РєСѓ
     void new_client(lwip_socket_t socket)
     {
-        // Проверка аргументов
+        // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
         assert(socket > LWIP_INVALID_SOCKET);
-        // Добавление в очередь
+        // Р”РѕР±Р°РІР»РµРЅРёРµ РІ РѕС‡РµСЂРµРґСЊ
         while (!xQueueSend(queue, &socket, OS_TICK_MAX))
         { }
     }
 } httpd_client_task;
 
-// Задача обработки серверного сокета
+// Р—Р°РґР°С‡Р° РѕР±СЂР°Р±РѕС‚РєРё СЃРµСЂРІРµСЂРЅРѕРіРѕ СЃРѕРєРµС‚Р°
 static class httpd_server_task_t : public os_task_base_t
 {
-    // Серверный сокет
+    // РЎРµСЂРІРµСЂРЅС‹Р№ СЃРѕРєРµС‚
     lwip_socket_t server_fd;
 
-    // Задержка на одну секунду
+    // Р—Р°РґРµСЂР¶РєР° РЅР° РѕРґРЅСѓ СЃРµРєСѓРЅРґСѓ
     void dealy(void)
     {
         delay(OS_MS_TO_TICKS(1000));
     }
 
-    // Внетренняя обработка задачи с уже созданным сокетом
+    // Р’РЅРµС‚СЂРµРЅРЅСЏСЏ РѕР±СЂР°Р±РѕС‚РєР° Р·Р°РґР°С‡Рё СЃ СѓР¶Рµ СЃРѕР·РґР°РЅРЅС‹Рј СЃРѕРєРµС‚РѕРј
     void execute_internal(void)
     {
-        // Привязка к адресу
+        // РџСЂРёРІСЏР·РєР° Рє Р°РґСЂРµСЃСѓ
         sockaddr_in sa;
         memory_clear(&sa, sizeof(sa));
 
-        // Инициализация адреса
+        // РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ Р°РґСЂРµСЃР°
         sa.sin_family = AF_INET;
         sa.sin_port = htons(80);
         sa.sin_addr.s_addr = htonl(INADDR_ANY);
 
-        // Привязка
+        // РџСЂРёРІСЏР·РєР°
         if (lwip_bind(server_fd, (sockaddr *)&sa, sizeof(sa)) < 0)
         {
             auto error = errno;
             LOGW("Bind on port 80 failed: %d", error);
             if (error != EADDRINUSE)
                 return;
-            // Если уже занят адрес - не решаемая на данный момент проблема
+            // Р•СЃР»Рё СѓР¶Рµ Р·Р°РЅСЏС‚ Р°РґСЂРµСЃ - РЅРµ СЂРµС€Р°РµРјР°СЏ РЅР° РґР°РЅРЅС‹Р№ РјРѕРјРµРЅС‚ РїСЂРѕР±Р»РµРјР°
             esp_restart();
         }
 
-        // Старт прослушки порта
+        // РЎС‚Р°СЂС‚ РїСЂРѕСЃР»СѓС€РєРё РїРѕСЂС‚Р°
         if (lwip_listen(server_fd, minimum(HTTPD_MAX_HTTP_SOCKETS, 2)) < 0)
         {
             LOGE("Listen failed: %d", errno);
@@ -223,7 +223,7 @@ static class httpd_server_task_t : public os_task_base_t
         }
         LOGI("Started...");
 
-        // Получение клиентов
+        // РџРѕР»СѓС‡РµРЅРёРµ РєР»РёРµРЅС‚РѕРІ
         for (;;)
         {
             auto client_fd = lwip_accept(server_fd, NULL, NULL);
@@ -233,81 +233,81 @@ static class httpd_server_task_t : public os_task_base_t
                 LOGW("Accept failed: %d", error);
                 if (error != ENFILE && error != EAGAIN)
                     return;
-                // Возможно через 1 секунду сокеты освободятся
+                // Р’РѕР·РјРѕР¶РЅРѕ С‡РµСЂРµР· 1 СЃРµРєСѓРЅРґСѓ СЃРѕРєРµС‚С‹ РѕСЃРІРѕР±РѕРґСЏС‚СЃСЏ
                 dealy();
                 continue;
             }
 
-            // Установка не блокирующего режима
+            // РЈСЃС‚Р°РЅРѕРІРєР° РЅРµ Р±Р»РѕРєРёСЂСѓСЋС‰РµРіРѕ СЂРµР¶РёРјР°
             if (!lwip_socket_nbio(client_fd))
             {
                 lwip_close(client_fd);
                 return;
             }
 
-            // Добавление нового сокета
+            // Р”РѕР±Р°РІР»РµРЅРёРµ РЅРѕРІРѕРіРѕ СЃРѕРєРµС‚Р°
             httpd_client_task.new_client(client_fd);
         }
     }
 protected:
-    // Обработчик задачи
+    // РћР±СЂР°Р±РѕС‚С‡РёРє Р·Р°РґР°С‡Рё
     virtual void execute(void) override final
     {
-        // Обработка
+        // РћР±СЂР°Р±РѕС‚РєР°
         for (;;)
         {
-            // Инициализация серверного сокета
+            // РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ СЃРµСЂРІРµСЂРЅРѕРіРѕ СЃРѕРєРµС‚Р°
             server_fd = lwip_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
             if (server_fd > LWIP_INVALID_SOCKET)
             {
-                // Обработка
+                // РћР±СЂР°Р±РѕС‚РєР°
                 execute_internal();
-                // Освобождение сокета
+                // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ СЃРѕРєРµС‚Р°
                 lwip_close(server_fd);
             }
             else
                 LOGE("Error opening server socket: %d", errno);
-            // Рестарт через 1 секунду
+            // Р РµСЃС‚Р°СЂС‚ С‡РµСЂРµР· 1 СЃРµРєСѓРЅРґСѓ
             LOGW("Restarting...");
             dealy();
         }
     }
 public:
-    // Конструктор по умолчанию
+    // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
     httpd_server_task_t(void) : os_task_base_t("httpd-server", true)
     { }
 } httpd_server_task;
 
-// Процессор входящих пактов для Web
+// РџСЂРѕС†РµСЃСЃРѕСЂ РІС…РѕРґСЏС‰РёС… РїР°РєС‚РѕРІ РґР»СЏ Web
 ipc_processor_proxy_t httpd_processor_in([](const ipc_packet_t &packet, const ipc_processor_t::args_t &args)
 {
-    // Если первый пакет...
+    // Р•СЃР»Рё РїРµСЂРІС‹Р№ РїР°РєРµС‚...
     if (args.first)
     {
-        // Проверяем, поместятся ли данные
+        // РџСЂРѕРІРµСЂСЏРµРј, РїРѕРјРµСЃС‚СЏС‚СЃСЏ Р»Рё РґР°РЅРЅС‹Рµ
         if (args.size > WEB_WS_PAYLOAD_SIZE - HTTPD_WS_IPC_OPCODE_SIZE)
             return false;
-        // Сброс флага готовности
+        // РЎР±СЂРѕСЃ С„Р»Р°РіР° РіРѕС‚РѕРІРЅРѕСЃС‚Рё
         httpd_ipc_data.mutex.enter();
             httpd_ipc_data.state = HTTPD_IPC_STATE_IDLE;
         httpd_ipc_data.mutex.leave();
-        // Добавляем байт команды
+        // Р”РѕР±Р°РІР»СЏРµРј Р±Р°Р№С‚ РєРѕРјР°РЅРґС‹
         httpd_ipc_data.size = HTTPD_WS_IPC_OPCODE_SIZE;
         httpd_ipc_data.buffer[0] = (uint8_t)packet.dll.opcode;
     }
-    // Проверяем условия
+    // РџСЂРѕРІРµСЂСЏРµРј СѓСЃР»РѕРІРёСЏ
     assert(httpd_ipc_data.state != HTTPD_IPC_STATE_NORMAL);
     assert(packet.dll.opcode == httpd_ipc_data.buffer[0]);
-    // Добавялем данные
+    // Р”РѕР±Р°РІСЏР»РµРј РґР°РЅРЅС‹Рµ
     auto len = packet.dll.length;
     memcpy(httpd_ipc_data.buffer + httpd_ipc_data.size, &packet.apl, len);
     httpd_ipc_data.size += len;
-    // Если пакет последний
+    // Р•СЃР»Рё РїР°РєРµС‚ РїРѕСЃР»РµРґРЅРёР№
     if (!packet.dll.more)
     {
-        // Проверяем условия
+        // РџСЂРѕРІРµСЂСЏРµРј СѓСЃР»РѕРІРёСЏ
         assert(args.size == httpd_ipc_data.size - HTTPD_WS_IPC_OPCODE_SIZE);
-        // Установка флага готовности
+        // РЈСЃС‚Р°РЅРѕРІРєР° С„Р»Р°РіР° РіРѕС‚РѕРІРЅРѕСЃС‚Рё
         httpd_ipc_data.mutex.enter();
             httpd_ipc_data.state = HTTPD_IPC_STATE_NORMAL;
         httpd_ipc_data.mutex.leave();
@@ -317,7 +317,7 @@ ipc_processor_proxy_t httpd_processor_in([](const ipc_packet_t &packet, const ip
 
 void httpd_init(void)
 {
-    // Запуск клиентской и серверной задачи
+    // Р—Р°РїСѓСЃРє РєР»РёРµРЅС‚СЃРєРѕР№ Рё СЃРµСЂРІРµСЂРЅРѕР№ Р·Р°РґР°С‡Рё
     httpd_client_task.start();
     httpd_server_task.start();
 }

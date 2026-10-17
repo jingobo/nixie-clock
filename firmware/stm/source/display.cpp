@@ -1,5 +1,6 @@
 ﻿#include "esp.h"
 #include "rtc.h"
+#include "event.h"
 #include "light.h"
 #include "timer.h"
 #include "xmath.h"
@@ -1761,6 +1762,9 @@ public:
     }
 } display_scene_year;
 
+// Событие установки сцены по умолчанию
+static event_t display_scene_set_ev(display_scene_set_default);
+
 // Установка сцены по умолчанию
 static void display_scene_set_default(void)
 {
@@ -1782,6 +1786,13 @@ static void display_scene_set_default(void)
         // Время
         &display_scene_time,
     };
+    
+    // При обновлении сцены установка отложенная
+    if (screen.is_refreshing())
+    {
+        display_scene_set_ev.raise();
+        return;
+    }
     
     // Обход известных сцен
     for (uint8_t i = 0; i < array_length(SCENES); i++)

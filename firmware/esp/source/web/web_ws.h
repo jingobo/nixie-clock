@@ -1,36 +1,36 @@
-#ifndef __WEB_WS_H
+п»ї#ifndef __WEB_WS_H
 #define __WEB_WS_H
 
 #include "web_slot.h"
 
-// Размер управляющего заголовка
+// Р Р°Р·РјРµСЂ СѓРїСЂР°РІР»СЏСЋС‰РµРіРѕ Р·Р°РіРѕР»РѕРІРєР°
 #define WEB_WS_HEADER_CONTROL_SIZE          2
-// Размер поля расширенной длинны
+// Р Р°Р·РјРµСЂ РїРѕР»СЏ СЂР°СЃС€РёСЂРµРЅРЅРѕР№ РґР»РёРЅРЅС‹
 #define WEB_WS_HEADER_EXTEND_LENGTH_SIZE    2
-// Размер поля маски
+// Р Р°Р·РјРµСЂ РїРѕР»СЏ РјР°СЃРєРё
 #define WEB_WS_HEADER_EXTEND_MASK_SIZE      4
-// Размер расширенного заголовка
+// Р Р°Р·РјРµСЂ СЂР°СЃС€РёСЂРµРЅРЅРѕРіРѕ Р·Р°РіРѕР»РѕРІРєР°
 #define WEB_WS_HEADER_EXTEND_SIZE           (WEB_WS_HEADER_EXTEND_LENGTH_SIZE + WEB_WS_HEADER_EXTEND_MASK_SIZE)
-// Размер полезных данных
+// Р Р°Р·РјРµСЂ РїРѕР»РµР·РЅС‹С… РґР°РЅРЅС‹С…
 #define WEB_WS_PAYLOAD_SIZE                 512
 
-// --- Поддерживаемые коды фреймов --- //
+// --- РџРѕРґРґРµСЂР¶РёРІР°РµРјС‹Рµ РєРѕРґС‹ С„СЂРµР№РјРѕРІ --- //
 
-// Текстовый фрейм
+// РўРµРєСЃС‚РѕРІС‹Р№ С„СЂРµР№Рј
 #define WEB_WS_OPCODE_TEXT      0x01
-// Двоичный фрейм
+// Р”РІРѕРёС‡РЅС‹Р№ С„СЂРµР№Рј
 #define WEB_WS_OPCODE_BINARY    0x02
-// Закрытие соединения этим фреймом
+// Р—Р°РєСЂС‹С‚РёРµ СЃРѕРµРґРёРЅРµРЅРёСЏ СЌС‚РёРј С„СЂРµР№РјРѕРј
 #define WEB_WS_OPCODE_CLOSE     0x08
 // Ping
 #define WEB_WS_OPCODE_PING      0x09
 // Pong
 #define WEB_WS_OPCODE_PONG      0x0A
 
-// Обработчик WebSocket
+// РћР±СЂР°Р±РѕС‚С‡РёРє WebSocket
 class web_ws_handler_t : public web_slot_handler_t
 {
-    // Состояние чтения/записи данных
+    // РЎРѕСЃС‚РѕСЏРЅРёРµ С‡С‚РµРЅРёСЏ/Р·Р°РїРёСЃРё РґР°РЅРЅС‹С…
     enum state_t
     {
         STATE_CONTROL,
@@ -39,7 +39,7 @@ class web_ws_handler_t : public web_slot_handler_t
         STATE_DATA,
     };
 
-    // Шаблон фрейма
+    // РЁР°Р±Р»РѕРЅ С„СЂРµР№РјР°
     template <int EXTSIZE>
     struct frame_t
     {
@@ -47,59 +47,59 @@ class web_ws_handler_t : public web_slot_handler_t
         {
             struct
             {
-                // Заголовок
+                // Р—Р°РіРѕР»РѕРІРѕРє
                 struct
                 {
-                    // Управляющий заголовок
+                    // РЈРїСЂР°РІР»СЏСЋС‰РёР№ Р·Р°РіРѕР»РѕРІРѕРє
                     union
                     {
                         struct
                         {
-                            // 1 байт
+                            // 1 Р±Р°Р№С‚
                             uint8_t code : 4;
                             uint8_t rsv : 3;
                             uint8_t fin : 1;
-                            // 2 байт
+                            // 2 Р±Р°Р№С‚
                             uint8_t length : 7;
                             uint8_t mask : 1;
                         };
-                        // Сырое значение
+                        // РЎС‹СЂРѕРµ Р·РЅР°С‡РµРЅРёРµ
                         uint16_t raw;
                     } control;
-                    // Расширенный заголовок
+                    // Р Р°СЃС€РёСЂРµРЅРЅС‹Р№ Р·Р°РіРѕР»РѕРІРѕРє
                     uint8_t extend[EXTSIZE];
                 } header;
-                // Данные
+                // Р”Р°РЅРЅС‹Рµ
                 uint8_t payload[WEB_WS_PAYLOAD_SIZE];
             };
-            // Сырые данные
+            // РЎС‹СЂС‹Рµ РґР°РЅРЅС‹Рµ
             uint8_t buffer[WEB_WS_HEADER_CONTROL_SIZE + EXTSIZE + WEB_WS_PAYLOAD_SIZE];
         };
     };
-    // Входящий фрейм
+    // Р’С…РѕРґСЏС‰РёР№ С„СЂРµР№Рј
     struct frame_in_t : frame_t<WEB_WS_HEADER_EXTEND_SIZE>
     {
-        // Смещения
+        // РЎРјРµС‰РµРЅРёСЏ
         struct
         {
-            // Состояния
+            // РЎРѕСЃС‚РѕСЏРЅРёСЏ
             size_t state;
-            // Полезных данных
+            // РџРѕР»РµР·РЅС‹С… РґР°РЅРЅС‹С…
             size_t payload;
         } offset;
-        // Ожидаемых байт
+        // РћР¶РёРґР°РµРјС‹С… Р±Р°Р№С‚
         size_t remain;
-        // Текущее состояние
+        // РўРµРєСѓС‰РµРµ СЃРѕСЃС‚РѕСЏРЅРёРµ
         state_t state;
 
-        // Сброс состояний
+        // РЎР±СЂРѕСЃ СЃРѕСЃС‚РѕСЏРЅРёР№
         void reset(void)
         {
             offset.payload = 0;
             state_set(STATE_CONTROL);
         }
 
-        // Принятие решения перехода к маске или данным
+        // РџСЂРёРЅСЏС‚РёРµ СЂРµС€РµРЅРёСЏ РїРµСЂРµС…РѕРґР° Рє РјР°СЃРєРµ РёР»Рё РґР°РЅРЅС‹Рј
         void mask_or_data(size_t o = 0)
         {
             if (header.control.mask)
@@ -111,7 +111,7 @@ class web_ws_handler_t : public web_slot_handler_t
             state_set(STATE_DATA, o + WEB_WS_HEADER_EXTEND_MASK_SIZE);
         }
 
-        // Установка нового состояния
+        // РЈСЃС‚Р°РЅРѕРІРєР° РЅРѕРІРѕРіРѕ СЃРѕСЃС‚РѕСЏРЅРёСЏ
         void state_set(state_t value, size_t o = 0)
         {
             state = value;
@@ -129,11 +129,11 @@ class web_ws_handler_t : public web_slot_handler_t
                 offset.state += o;
                 break;
             case STATE_DATA:
-                // Получаем размер данных (Big-Endian)
+                // РџРѕР»СѓС‡Р°РµРј СЂР°Р·РјРµСЂ РґР°РЅРЅС‹С… (Big-Endian)
                 remain = header.extend[0];
                 remain <<= 8;
                 remain |= header.extend[1];
-                // Смещение буфера и размер данных
+                // РЎРјРµС‰РµРЅРёРµ Р±СѓС„РµСЂР° Рё СЂР°Р·РјРµСЂ РґР°РЅРЅС‹С…
                 offset.state += offset.payload + o;
                 offset.payload += remain;
                 break;
@@ -143,21 +143,21 @@ class web_ws_handler_t : public web_slot_handler_t
             }
         }
     };
-    // Исходящий фрейм
+    // РСЃС…РѕРґСЏС‰РёР№ С„СЂРµР№Рј
     struct frame_out_t : frame_t<WEB_WS_HEADER_EXTEND_LENGTH_SIZE>
     {
-        // Смещение передаваемых данных
+        // РЎРјРµС‰РµРЅРёРµ РїРµСЂРµРґР°РІР°РµРјС‹С… РґР°РЅРЅС‹С…
         size_t offset;
-        // Количество оставшихся данных к передаче
+        // РљРѕР»РёС‡РµСЃС‚РІРѕ РѕСЃС‚Р°РІС€РёС…СЃСЏ РґР°РЅРЅС‹С… Рє РїРµСЂРµРґР°С‡Рµ
         size_t remain;
 
-        // Сброс состояния
+        // РЎР±СЂРѕСЃ СЃРѕСЃС‚РѕСЏРЅРёСЏ
         void reset(void)
         {
             remain = 0;
         }
 
-        // Конструктор по умолчанию
+        // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
         frame_out_t(void)
         {
             header.control.raw = 0;
@@ -167,53 +167,53 @@ class web_ws_handler_t : public web_slot_handler_t
         }
     };
 
-    // Фреймы
+    // Р¤СЂРµР№РјС‹
     struct
     {
-        // Входящий
+        // Р’С…РѕРґСЏС‰РёР№
         frame_in_t in;
-        // Исходящий
+        // РСЃС…РѕРґСЏС‰РёР№
         frame_out_t out;
     } frame;
 
-    // Сброс состояний
+    // РЎР±СЂРѕСЃ СЃРѕСЃС‚РѕСЏРЅРёР№
     void reset(void)
     {
         frame.in.reset();
         frame.out.reset();
     }
 
-    // Обработка входящих данных
+    // РћР±СЂР°Р±РѕС‚РєР° РІС…РѕРґСЏС‰РёС… РґР°РЅРЅС‹С…
     void process_in(web_slot_buffer_t buffer);
-    // Обработка исходящих данных
+    // РћР±СЂР°Р±РѕС‚РєР° РёСЃС…РѕРґСЏС‰РёС… РґР°РЅРЅС‹С…
     void process_out(web_slot_buffer_t buffer);
 
-    // Передача сырых данных
+    // РџРµСЂРµРґР°С‡Р° СЃС‹СЂС‹С… РґР°РЅРЅС‹С…
     bool transmit(uint8_t code, const void *source, size_t size);
 protected:
-    // Освобождение обработчика
+    // РћСЃРІРѕР±РѕР¶РґРµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual void free(web_slot_free_reason_t reason) override final;
-    // Обработка данных
+    // РћР±СЂР°Р±РѕС‚РєР° РґР°РЅРЅС‹С…
     virtual void execute(web_slot_buffer_t buffer) override final;
 
-    // Событие передачи данных (бинарных)
+    // РЎРѕР±С‹С‚РёРµ РїРµСЂРµРґР°С‡Рё РґР°РЅРЅС‹С… (Р±РёРЅР°СЂРЅС‹С…)
     virtual void transmit_event(void) = 0;
-    // Событие приёма данных (бинарных)
+    // РЎРѕР±С‹С‚РёРµ РїСЂРёС‘РјР° РґР°РЅРЅС‹С… (Р±РёРЅР°СЂРЅС‹С…)
     virtual void receive_event(const uint8_t *data, size_t size) = 0;
 
-    // Передача бинарных данных
+    // РџРµСЂРµРґР°С‡Р° Р±РёРЅР°СЂРЅС‹С… РґР°РЅРЅС‹С…
     bool transmit(const void *source, size_t size)
     {
         return transmit(WEB_WS_OPCODE_BINARY, source, size);
     }
 public:
-    // Конструктор по умолчанию
+    // РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
     web_ws_handler_t(void)
     {
         reset();
     }
 
-    // Выделение обработчика
+    // Р’С‹РґРµР»РµРЅРёРµ РѕР±СЂР°Р±РѕС‚С‡РёРєР°
     virtual bool allocate(web_slot_socket_t &socket) override;
 };
 

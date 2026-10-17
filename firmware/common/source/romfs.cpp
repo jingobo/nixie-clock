@@ -1,7 +1,7 @@
-#include "romfs.h"
+п»ї#include "romfs.h"
 
 #ifndef NDEBUG
-// Проверка пути
+// РџСЂРѕРІРµСЂРєР° РїСѓС‚Рё
 RAM_GCC
 bool romfs_t::check_path(const char *path)
 {
@@ -15,13 +15,13 @@ bool romfs_t::check_path(const char *path)
 RAM_GCC
 bool romfs_t::reader_t::handle_t::read(void *dest, size_t size)
 {
-    // Если файл не открыт
+    // Р•СЃР»Рё С„Р°Р№Р» РЅРµ РѕС‚РєСЂС‹С‚
     if (!opened())
-        // Допускаем без assert, хоть и подозрительно
+        // Р”РѕРїСѓСЃРєР°РµРј Р±РµР· assert, С…РѕС‚СЊ Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ
         return false;
-    // Если запрашивают больше чем есть
+    // Р•СЃР»Рё Р·Р°РїСЂР°С€РёРІР°СЋС‚ Р±РѕР»СЊС€Рµ С‡РµРј РµСЃС‚СЊ
     if (size > fsize - offset)
-        // Допускаем без assert, хоть и подозрительно
+        // Р”РѕРїСѓСЃРєР°РµРј Р±РµР· assert, С…РѕС‚СЊ Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ
         return false;
     if (reader->read(dest, size, base + offset))
     {
@@ -34,78 +34,78 @@ bool romfs_t::reader_t::handle_t::read(void *dest, size_t size)
 RAM_GCC
 bool romfs_t::reader_t::handle_t::seek(size_t offset)
 {
-    // Если файл не открыт
+    // Р•СЃР»Рё С„Р°Р№Р» РЅРµ РѕС‚РєСЂС‹С‚
     if (!opened())
-        // Допускаем без assert, хоть и подозрительно
+        // Р”РѕРїСѓСЃРєР°РµРј Р±РµР· assert, С…РѕС‚СЊ Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ
         return false;
-    // Если смещение больше чем файл
+    // Р•СЃР»Рё СЃРјРµС‰РµРЅРёРµ Р±РѕР»СЊС€Рµ С‡РµРј С„Р°Р№Р»
     if (offset > fsize)
-        // Допускаем без assert, хоть и подозрительно
+        // Р”РѕРїСѓСЃРєР°РµРј Р±РµР· assert, С…РѕС‚СЊ Рё РїРѕРґРѕР·СЂРёС‚РµР»СЊРЅРѕ
         return false;
     this->offset = offset;
     return true;
 }
 
-// Открытие файла
+// РћС‚РєСЂС‹С‚РёРµ С„Р°Р№Р»Р°
 romfs_t::reader_t::handle_t romfs_t::reader_t::open(const char *path)
 {
-    // Проверка аргументов
+    // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
     assert(check_path(path));
-    // Поиск заголовка
+    // РџРѕРёСЃРє Р·Р°РіРѕР»РѕРІРєР°
     for (size_t offset = 0;;)
     {
-        // Читаем заголовок
+        // Р§РёС‚Р°РµРј Р·Р°РіРѕР»РѕРІРѕРє
         if (!read(&header, sizeof(header), offset))
             break;
         offset += sizeof(header_t);
-        // Если достигли конца
+        // Р•СЃР»Рё РґРѕСЃС‚РёРіР»Рё РєРѕРЅС†Р°
         if (strlen(header.path) <= 0)
             break;
-        // Проверяем путь
+        // РџСЂРѕРІРµСЂСЏРµРј РїСѓС‚СЊ
         if (!strcmp(header.path, path))
-            // Нашли
+            // РќР°С€Р»Рё
             return handle_t(*this, offset, header.size);
-        // Переход к следующему файлу
+        // РџРµСЂРµС…РѕРґ Рє СЃР»РµРґСѓСЋС‰РµРјСѓ С„Р°Р№Р»Сѓ
         offset += header.size_pads();
     }
-    // Фиаско
+    // Р¤РёР°СЃРєРѕ
     return handle_t();
 }
 
 bool romfs_t::builder_t::file_new(const char *path, size_t size)
 {
-    // Проверка аргументов
+    // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
     assert(check_path(path));
-    // Инициалзиация заголовка
+    // РРЅРёС†РёР°Р»Р·РёР°С†РёСЏ Р·Р°РіРѕР»РѕРІРєР°
     header_t header(path, size);
-    // Определяем количество падов
+    // РћРїСЂРµРґРµР»СЏРµРј РєРѕР»РёС‡РµСЃС‚РІРѕ РїР°РґРѕРІ
     pads = header.pads();
-    // Запись заголовка
+    // Р—Р°РїРёСЃСЊ Р·Р°РіРѕР»РѕРІРєР°
     return write(&header, sizeof(header));
 }
 
 bool romfs_t::builder_t::file_write(const void *source, size_t size)
 {
-    // Проверка аргументов
+    // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
     assert(source != NULL);
-    // Запись напрямую
+    // Р—Р°РїРёСЃСЊ РЅР°РїСЂСЏРјСѓСЋ
     return write(source, size);
 }
 
 bool romfs_t::builder_t::file_finalize(void)
 {
-    // Под пады
+    // РџРѕРґ РїР°РґС‹
     pads_t dummy;
 	memory_clear(dummy, sizeof(dummy));
 	
-    // Запись
+    // Р—Р°РїРёСЃСЊ
     return write(dummy, pads);
 }
 
 bool romfs_t::builder_t::total_finalize(void)
 {
-    // Инициалзиация пустого заголовка
+    // РРЅРёС†РёР°Р»Р·РёР°С†РёСЏ РїСѓСЃС‚РѕРіРѕ Р·Р°РіРѕР»РѕРІРєР°
     header_t header;
-    // Запись заголовка
+    // Р—Р°РїРёСЃСЊ Р·Р°РіРѕР»РѕРІРєР°
     return write(&header, sizeof(header));
 }

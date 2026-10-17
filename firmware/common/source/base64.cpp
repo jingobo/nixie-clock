@@ -1,14 +1,14 @@
-#include "base64.h"
+п»ї#include "base64.h"
 
-// Таблица для кодирования
+// РўР°Р±Р»РёС†Р° РґР»СЏ РєРѕРґРёСЂРѕРІР°РЅРёСЏ
 static const char BASE64_BASIS[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 void base64_encode(char *encoded, const char *source, size_t len)
 {
-    // Проверка аргументов
+    // РџСЂРѕРІРµСЂРєР° Р°СЂРіСѓРјРµРЅС‚РѕРІ
     assert(encoded != NULL && source != NULL);
     size_t i = 0;
-    // Обработка входных данных
+    // РћР±СЂР°Р±РѕС‚РєР° РІС…РѕРґРЅС‹С… РґР°РЅРЅС‹С…
     for (; i < len - 2; i += 3)
     {
         *encoded++ = BASE64_BASIS[(source[i] >> 2) & 0x3F];
@@ -16,7 +16,7 @@ void base64_encode(char *encoded, const char *source, size_t len)
         *encoded++ = BASE64_BASIS[((source[i + 1] & 0xF) << 2) | ((source[i + 2] & 0xC0) >> 6)];
         *encoded++ = BASE64_BASIS[source[i + 2] & 0x3F];
     }
-    // Пады
+    // РџР°РґС‹
     if (i < len) 
     {
         *encoded++ = BASE64_BASIS[(source[i] >> 2) & 0x3F];

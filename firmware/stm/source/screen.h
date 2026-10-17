@@ -48,6 +48,9 @@ protected:
 class screen_t : public screen_model_t
 {
     friend void screen_second_event_cb(void);
+
+    // Признак обновления сцены
+    bool refreshing = false;
     // Указатель на текущую сцену
     screen_scene_t *scene = NULL;
 public:
@@ -86,20 +89,28 @@ public:
         scene_set(&ref);
     }
     
+    // Признак обновления сцены
+    bool is_refreshing() const
+    {
+        return refreshing;
+    }
+    
     // Обновление сцены (повышение доступа)
     virtual void refresh(void) override final
     {
-        // Базовый метод
-        screen_model_t::refresh();
-        
-        // Обновление моделей
-        led.refresh();
-        neon.refresh();
-        nixie.refresh();
-        
-        // Вызов обнвоения у сцены
-        if (scene != NULL)
-            scene->refresh();
+        refreshing = true;
+            // Базовый метод
+            screen_model_t::refresh();
+            
+            // Обновление моделей
+            led.refresh();
+            neon.refresh();
+            nixie.refresh();
+            
+            // Вызов обновления у сцены
+            if (scene != NULL)
+                scene->refresh();
+        refreshing = false;
     }
     
     // Секундное событие (повышение доступа)

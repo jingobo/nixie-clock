@@ -1,4 +1,4 @@
-// Портировано с репрозитория https://github.com/clibs/sha1
+п»ї// РџРѕСЂС‚РёСЂРѕРІР°РЅРѕ СЃ СЂРµРїСЂРѕР·РёС‚РѕСЂРёСЏ https://github.com/clibs/sha1
 
 #include "sha1.h"
 
@@ -20,13 +20,13 @@ void sha1_t::transform(const uint8_t *buffer)
 {
     memcpy(&block, buffer, sizeof(block));
 
-    /* Копирование текущих состояний */
+    /* РљРѕРїРёСЂРѕРІР°РЅРёРµ С‚РµРєСѓС‰РёС… СЃРѕСЃС‚РѕСЏРЅРёР№ */
     auto a = state[0];
     auto b = state[1];
     auto c = state[2];
     auto d = state[3];
     auto e = state[4];
-    /* 4 раунда по 20 операций */
+    /* 4 СЂР°СѓРЅРґР° РїРѕ 20 РѕРїРµСЂР°С†РёР№ */
     SHA1_R0(a, b, c, d, e, 0);  SHA1_R0(e, a, b, c, d, 1);  SHA1_R0(d, e, a, b, c, 2);  SHA1_R0(c, d, e, a, b, 3);
     SHA1_R0(b, c, d, e, a, 4);  SHA1_R0(a, b, c, d, e, 5);  SHA1_R0(e, a, b, c, d, 6);  SHA1_R0(d, e, a, b, c, 7);
     SHA1_R0(c, d, e, a, b, 8);  SHA1_R0(b, c, d, e, a, 9);  SHA1_R0(a, b, c, d, e, 10); SHA1_R0(e, a, b, c, d, 11);
@@ -47,7 +47,7 @@ void sha1_t::transform(const uint8_t *buffer)
     SHA1_R4(c, d, e, a, b, 68); SHA1_R4(b, c, d, e, a, 69); SHA1_R4(a, b, c, d, e, 70); SHA1_R4(e, a, b, c, d, 71);
     SHA1_R4(d, e, a, b, c, 72); SHA1_R4(c, d, e, a, b, 73); SHA1_R4(b, c, d, e, a, 74); SHA1_R4(a, b, c, d, e, 75);
     SHA1_R4(e, a, b, c, d, 76); SHA1_R4(d, e, a, b, c, 77); SHA1_R4(c, d, e, a, b, 78); SHA1_R4(b, c, d, e, a, 79);
-    /* Обновление состояний */
+    /* РћР±РЅРѕРІР»РµРЅРёРµ СЃРѕСЃС‚РѕСЏРЅРёР№ */
     state[0] += a;
     state[1] += b;
     state[2] += c;
