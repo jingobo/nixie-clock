@@ -54,7 +54,7 @@ private:
         // Получает количество падов в конце файла
         uint8_t pads(void) const
         {
-            return size % ALIGN_DATA_SIZE;
+            return ALIGN_DATA_SIZE - size % ALIGN_DATA_SIZE;
         }
 
         // Получает размер файла с падами

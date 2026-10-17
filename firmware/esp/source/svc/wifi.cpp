@@ -358,7 +358,7 @@ protected:
             	memory_clear(&config.ap, sizeof(config.ap));
 
                 // Имя, пароль
-                memcpy(config.ap.ssid, intf.ssid, sizeof(wifi_ssid_t));
+                memcpy(config.ap.ssid, intf.ssid, sizeof(config.ap.ssid));
                 memcpy(config.ap.password, intf.password, sizeof(wifi_password_t));
 
                 // Авторизация
@@ -391,7 +391,7 @@ protected:
             	memory_clear(&config.sta, sizeof(config.sta));
 
                 // Имя, пароль
-                memcpy(config.sta.ssid, intf.ssid, sizeof(wifi_ssid_t));
+                memcpy(config.sta.ssid, intf.ssid, sizeof(config.sta.ssid));
                 memcpy(config.sta.password, intf.password, sizeof(wifi_password_t));
 
                 // Канал

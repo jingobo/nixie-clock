@@ -84,6 +84,8 @@ class web_ws_handler_t : public web_slot_handler_t
         {
             // Состояния
             size_t state;
+            // Текущего фрейма
+            size_t frame;
             // Полезных данных
             size_t payload;
         } offset;
@@ -95,6 +97,7 @@ class web_ws_handler_t : public web_slot_handler_t
         // Сброс состояний
         void reset(void)
         {
+            offset.frame = 0;
             offset.payload = 0;
             state_set(STATE_CONTROL);
         }
@@ -135,6 +138,7 @@ class web_ws_handler_t : public web_slot_handler_t
                 remain |= header.extend[1];
                 // Смещение буфера и размер данных
                 offset.state += offset.payload + o;
+                offset.frame = offset.payload;
                 offset.payload += remain;
                 break;
             default:

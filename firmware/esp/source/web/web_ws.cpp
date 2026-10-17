@@ -17,7 +17,7 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
     if (transfered <= 0)
         return;
     auto readed = (size_t)transfered;
-    for (size_t offset = 0; readed > 0;)
+    for (size_t offset = 0; readed > 0 || frame.in.remain <= 0;)
     {
         // Определяем сколько нужно прочитать
         auto r = frame.in.remain;
@@ -65,8 +65,9 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
                 break;
             case STATE_DATA:
                 // XOR
-                for (r = 0; r < frame.in.offset.payload; r++)
-                    frame.in.payload[r] ^= frame.in.header.extend[WEB_WS_HEADER_EXTEND_LENGTH_SIZE + r % WEB_WS_HEADER_EXTEND_MASK_SIZE];
+                for (size_t i = frame.in.offset.frame, r = 0; i < frame.in.offset.payload; i++, r++)
+                    frame.in.payload[i] ^= frame.in.header.extend[WEB_WS_HEADER_EXTEND_LENGTH_SIZE + r % WEB_WS_HEADER_EXTEND_MASK_SIZE];
+
                 // Сброс автомата
                 frame.in.state_set(STATE_CONTROL);
                 // Если фрейм не последний

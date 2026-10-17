@@ -127,6 +127,10 @@ void web_slot_socket_t::execute(web_slot_buffer_t buffer)
     }
     // Передача обработчику
     handler->execute(buffer);
+    // Мог быть освобожден
+    if (!busy())
+        return;
+
     // Обработка таймаута
     if (timeout.period > 0 && os_tick_get() - timeout.start >= timeout.period)
     {
