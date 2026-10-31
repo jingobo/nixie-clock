@@ -25,24 +25,10 @@ void os_mutex_t::enter(void) const
 }
 
 RAM_GCC
-void os_mutex_t::enter_irq(void) const
-{
-    if (!xSemaphoreTakeFromISR(mutex, NULL))
-        LOGE("Unable to enter mutex(from isr)!");
-}
-
-RAM_GCC
 void os_mutex_t::leave(void) const
 {
     if (!xSemaphoreGiveRecursive(mutex))
         LOGE("Unable to leave mutex!");
-}
-
-RAM_GCC
-void os_mutex_t::leave_irq(void) const
-{
-    if (!xSemaphoreGiveFromISR(mutex, NULL))
-        LOGE("Unable to leave mutex(from isr)!");
 }
 
 // --- Event --- //
@@ -69,7 +55,7 @@ RAM_GCC
 void os_event_base_t::set_isr(void)
 {
     queue_item_t item;
-    BaseType_t switch_task;
+    BaseType_t switch_task = pdFALSE;
     xQueueSendFromISR(queue, &item, &switch_task);
     if (switch_task)
         taskYIELD();

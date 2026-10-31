@@ -1,5 +1,8 @@
 ﻿#include "web_ws.h"
 
+// Маска кода управляющего фрейма
+#define WEB_WS_OPCODE_CONTROL_MASK      0x08
+
 void web_ws_handler_t::free(web_slot_free_reason_t reason)
 {
     // Базовый метод
@@ -70,33 +73,50 @@ void web_ws_handler_t::process_in(web_slot_buffer_t buffer)
 
                 // Сброс автомата
                 frame.in.state_set(STATE_CONTROL);
-                // Если фрейм не последний
+
+                {
+                    // Параметры фрейма
+                    const auto base = frame.in.offset.frame;
+                    const auto code = frame.in.header.control.code;
+
+                    // Управляющие фреймы
+                    if ((code & WEB_WS_OPCODE_CONTROL_MASK) != 0)
+                    {
+                        // Откат накопления
+                        const auto size = frame.in.offset.payload - base;
+                        frame.in.offset.payload = base;
+                        switch (code)
+                        {
+                            case WEB_WS_OPCODE_CLOSE:
+                                socket->timeout_change(1000);
+                                socket->free(WEB_SLOT_FREE_REASON_OUTSIDE);
+                                return;
+                            case WEB_WS_OPCODE_PING:
+                                transmit(WEB_WS_OPCODE_PONG, frame.in.payload + base, size);
+                                socket->log("Received ping frame");
+                                break;
+                            default:
+                                socket->log("Received unknown frame opcode: %d!", code);
+                                break;
+                        }
+                        break;
+                    }
+
+                    // Код задаётся только при первом фрейме
+                    if (code != WEB_WS_OPCODE_CONT)
+                        frame.in.code = code;
+                }
+
+                // Если сообщение ещё не собрано
                 if (!frame.in.header.control.fin)
                     break;
-                // Анализ опкода
-                switch (frame.in.header.control.code)
-                {
-                    case WEB_WS_OPCODE_TEXT:
-                        // Текстовые фреймы не обрабатываем
-                        socket->log("Received text frame...skip");
-                        break;
-                    case WEB_WS_OPCODE_BINARY:
-                        receive_event(frame.in.payload, frame.in.offset.payload);
-                        break;
-                    case WEB_WS_OPCODE_CLOSE:
-                        // Нормальное закрытие
-                        socket->timeout_change(1000);
-                        socket->free(WEB_SLOT_FREE_REASON_OUTSIDE);
-                        return;
-                    case WEB_WS_OPCODE_PING:
-                        // Пинг, отправляем ответ
-                        transmit(WEB_WS_OPCODE_PONG, frame.in.payload, frame.in.offset.payload);
-                        socket->log("Received ping frame");
-                        break;
-                    default:
-                        socket->log("Received unknown frame opcode: %d!", frame.in.header.control.code);
-                        break;
-                }
+
+                // Готовое сообщение
+                if (frame.in.code == WEB_WS_OPCODE_BINARY)
+                    receive_event(frame.in.payload, frame.in.offset.payload);
+                else
+                    socket->log("Received text frame...skip");
+
                 frame.in.offset.payload = 0;
                 break;
         }

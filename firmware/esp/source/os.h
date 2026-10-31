@@ -37,11 +37,8 @@ public:
 
     // Вход
     void enter(void) const;
-    void enter_irq(void) const;
-
     // Выход
     void leave(void) const;
-    void leave_irq(void) const;
 };
 
 // Базовый класс событи¤

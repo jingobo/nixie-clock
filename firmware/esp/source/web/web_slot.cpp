@@ -66,7 +66,7 @@ void web_slot_socket_t::close_detect(void)
     FD_ZERO(&fd);
     FD_SET(socket, &fd);
     timeval tv = { 0, 0 };
-    lwip_select(2, NULL, &fd, NULL, &tv);
+    lwip_select(socket + 1, NULL, &fd, NULL, &tv);
     if (FD_ISSET(socket, &fd))
     {
         log("Closed");

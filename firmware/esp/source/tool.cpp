@@ -41,10 +41,10 @@ void tool_byte_to_string(size_t bytes, tool_bts_buffer_t dest)
     auto f = bytes - i * divider;
     // Перевод в [0..99]
     f *= 100;
-    f /= MUL;
+    f /= divider;
     // Вывод
     snprintf(dest, sizeof(tool_bts_buffer_t),
-            "%d.%02d %s (%d B)",
+            "%u.%02u %s (%u B)",
             i, f, suffix, bytes);
 }
 

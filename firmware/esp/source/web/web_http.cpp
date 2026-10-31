@@ -82,7 +82,7 @@ static const char WEB_HTTP_STR_HEADER_FINAL_DEFAULT[] =
     "Server: NixieClock (ESP8266EX)" WEB_HTTP_CRLF
     "Pragma: no-cache" WEB_HTTP_CRLF
     "Cache-Control: no-cache" WEB_HTTP_CRLF
-    "Connection : close" WEB_HTTP_CRLF WEB_HTTP_CRLF;
+    "Connection: close" WEB_HTTP_CRLF WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_HEADER_FINAL_UPGRADE[] =
     "Upgrade: WebSocket" WEB_HTTP_CRLF
     "Connection: Upgrade" WEB_HTTP_CRLF WEB_HTTP_CRLF;
@@ -209,7 +209,9 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                         return HTTP_STATUS_BAD_REQUEST;
                     state = STATE_VERSION;
                 }
-                else if (path_check(c) || str_cat(headers.path, c, WEB_HTTP_STR_MAX(headers.path)))
+                else if (path_check(c))
+                    return HTTP_STATUS_BAD_REQUEST;
+                else if (str_cat(headers.path, c, WEB_HTTP_STR_MAX(headers.path)))
                     return HTTP_STATUS_URI_TOO_LONG;
                 break;
             case STATE_VERSION:

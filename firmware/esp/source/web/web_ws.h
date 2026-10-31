@@ -16,11 +16,13 @@
 
 // --- Поддерживаемые коды фреймов --- //
 
+// Продолжение
+#define WEB_WS_OPCODE_CONT      0x00
 // Текстовый фрейм
 #define WEB_WS_OPCODE_TEXT      0x01
 // Двоичный фрейм
 #define WEB_WS_OPCODE_BINARY    0x02
-// Закрытие соединения этим фреймом
+// Закрытие соединения
 #define WEB_WS_OPCODE_CLOSE     0x08
 // Ping
 #define WEB_WS_OPCODE_PING      0x09
@@ -89,6 +91,8 @@ class web_ws_handler_t : public web_slot_handler_t
             // Полезных данных
             size_t payload;
         } offset;
+        // Код фрейма
+        uint8_t code;
         // Ожидаемых байт
         size_t remain;
         // Текущее состояние
@@ -100,6 +104,7 @@ class web_ws_handler_t : public web_slot_handler_t
             offset.frame = 0;
             offset.payload = 0;
             state_set(STATE_CONTROL);
+            code = WEB_WS_OPCODE_BINARY;
         }
 
         // Принятие решения перехода к маске или данным
