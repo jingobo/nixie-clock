@@ -73,6 +73,7 @@ static bool ntime_try_host(const char *host)
 
     // Определение IP адреса
     sockaddr_in ep_addr;
+    memset(&ep_addr, 0, sizeof(ep_addr));
     ep_addr.sin_family = PF_INET;
     ep_addr.sin_port = htons(123);
     {
@@ -98,6 +99,15 @@ static bool ntime_try_host(const char *host)
     // Основной цикл
     auto fail = true;
     sntp_packet_t packet;
+
+    // Метка запроса для эхо
+    sntp_time_t stamp;
+    stamp.seconds = esp_random();
+    stamp.fraction = esp_random();
+    packet.stamp_set(stamp);
+
+    // Время оборота
+    uint32_t rtt_us = 0;
     do
     {
         // Попытка подключения (на самом деле подключения не происходит, это же UDP)
@@ -115,6 +125,7 @@ static bool ntime_try_host(const char *host)
         constexpr int32_t PACKET_SIZE = sizeof(packet);
 
         // Отправка запроса
+        const auto send_us = esp_timer_get_time();
         if (lwip_send(socket_fd, &packet, sizeof(packet), 0) != PACKET_SIZE)
         {
             LOGW("Send failed!");
@@ -127,6 +138,7 @@ static bool ntime_try_host(const char *host)
             LOGW("Not answered!");
             break;
         }
+        rtt_us = (uint32_t)(esp_timer_get_time() - send_us);
         fail = false;
     } while (false);
 
@@ -142,13 +154,24 @@ static bool ntime_try_host(const char *host)
         return false;
     }
 
+    // Ответ должен ссылаться на наш запрос
+    if (!packet.stamp_equals(stamp))
+    {
+        LOGW("Originate mismatch!");
+        return false;
+    }
+
+    // Коррекция на половину времени оборота
+    packet.time.tx.add_us(rtt_us / 2);
+
     // Парсинг времени
     auto &dest = ntime_command_time_sync.command.response.value;
     if (!packet.time.tx.datetime_get(dest))
         return false;
 
     // Вывод результата
-    LOGI("Success. Time: %d/%d/%d %d:%d:%d (GMT 0)", dest.day, dest.month, dest.year, dest.hour, dest.minute, dest.second);
+    LOGI("Success. Time: %d/%d/%d %d:%d:%d (GMT 0), RTT %u ms",
+        dest.day, dest.month, dest.year, dest.hour, dest.minute, dest.second, rtt_us / 1000);
     ntime_command_time_sync.command.response.status = time_command_sync_response_t::STATUS_SUCCESS;
     return true;
 }

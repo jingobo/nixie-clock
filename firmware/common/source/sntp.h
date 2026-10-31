@@ -48,6 +48,8 @@ struct sntp_time_t
 
     // Подготавливает поля после записи
     void ready(void);
+    // Добавление микросекунд
+    void add_us(uint64_t us);
     // Конвертирование в календарное представление
     bool datetime_get(datetime_t &dest) const;
 };
@@ -115,6 +117,10 @@ struct sntp_packet_t
 
     // Подготавливает поля после записи
     bool ready(void);
+    // Запись метки запроса
+    void stamp_set(const sntp_time_t &stamp);
+    // Проверка эха метки запроса в ответе
+    bool stamp_equals(const sntp_time_t &stamp) const;
 };
 ALIGN_FIELD_DEF
 

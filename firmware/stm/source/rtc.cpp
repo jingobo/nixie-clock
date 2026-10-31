@@ -150,12 +150,6 @@ void rtc_lse_freq_set(uint16_t value)
 {
     if (rtc_lse_freq == value)
         return;
-
-    // Точность в 1%
-    constexpr uint16_t ACCURACY = RTC_LSE_FREQ_DEFAULT / 100;
-    if (value < RTC_LSE_FREQ_DEFAULT - ACCURACY || 
-        value > RTC_LSE_FREQ_DEFAULT + ACCURACY) 
-        return;    
     
     rtc_lse_freq = value;
     rtc_lse_freq_apply();

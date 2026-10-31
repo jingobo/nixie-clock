@@ -9,11 +9,11 @@ bool lwip_socket_bio(lwip_socket_t socket)
 {
     // Проверка аргументов
     assert(socket > LWIP_INVALID_SOCKET);
-    // Установка таймаута ожидания данных в 100 мС
+    // Установка таймаута ожидания данных в 250 мС
 #if LWIP_SO_SNDRCVTIMEO_NONSTANDARD
     auto tv = 100;
 #else
-    timeval tv = { 0, 100000 };
+    timeval tv = { 0, 250000 };
 #endif
     auto result = lwip_setsockopt(socket, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
     if (result != 0)

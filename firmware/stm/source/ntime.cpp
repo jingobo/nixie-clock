@@ -16,7 +16,7 @@ static time_sync_settings_t ntime_sync_settings @ STORAGE_SECTION =
     // Стандартное время
     .offset = 0,
     // Список хостов по умолчанию
-    .hosts = "0.ru.pool.ntp.org\n1.ru.pool.ntp.org\nntp1.stratum2.ru\n0.pool.ntp.org\ntime.google.com\nntp2.vniiftri.ru\nntps1-1.cs.tu-berlin.de\nntp.ix.runtp1.stratum2.ru\n0.pool.ntp.org"
+    .hosts = "0.ru.pool.ntp.org\n1.ru.pool.ntp.org\nntp1.stratum2.ru\n0.pool.ntp.org\ntime.google.com\nntp2.vniiftri.ru\nntps1-1.cs.tu-berlin.de\nntp.ix.ru\nntp1.stratum2.ru\n0.pool.ntp.org"
 };
 
 // Время последней синхронизации
@@ -247,11 +247,19 @@ static void ntime_lse_correction(const datetime_t &fresh)
     
     // Секунд по часам сети
     const auto nwk_seconds = dev_seconds + (int16_t)nwk_delta;
+    if (nwk_seconds <= 0)
+        return;
     
     // Расчет итоговой частоты
     uint64_t freq = dev_seconds;
     freq *= rtc_lse_freq;
     freq /= nwk_seconds;
+    
+    // Точность в 1%
+    constexpr uint16_t ACCURACY = RTC_LSE_FREQ_DEFAULT / 100;
+    if (freq < RTC_LSE_FREQ_DEFAULT - ACCURACY || 
+        freq > RTC_LSE_FREQ_DEFAULT + ACCURACY) 
+        return;    
     
     // Калибровка
     rtc_lse_freq_set((uint16_t)freq);
