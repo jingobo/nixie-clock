@@ -12,7 +12,7 @@ constexpr const size_t IPC_APL_SIZE = 28;
 constexpr const size_t IPC_PKT_SIZE = IPC_DLL_SIZE + IPC_APL_SIZE;
 
 // Количество слотов пакетов в одну сторону
-constexpr const auto IPC_SLOT_COUNT = 10;
+constexpr const auto IPC_SLOT_COUNT = 16;
 
 // Поддерживаемые коды команды
 enum ipc_opcode_t : uint8_t

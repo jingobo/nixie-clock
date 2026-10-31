@@ -3,14 +3,27 @@
 RAM_GCC 
 uint16_t ipc_packet_t::checksum_get(void) const
 {
-    uint16_t result = 0;
-    const uint16_t *data = &this->dll.checksum + 1;
-    for (auto i = 0; i < IPC_PKT_SIZE / 2 - 1; i++, data++)
+    // Смещение данных под контрольную сумму
+    constexpr auto DATA_OFFSET = sizeof(dll.checksum);
+    // Данных DLL под контрольную сумму
+    constexpr auto DLL_PROC_SIZE = IPC_DLL_SIZE - DATA_OFFSET;
+    
+    // Данные обработки
+    auto data = (const uint8_t *)this + DATA_OFFSET;
+    // Размер данных обработки
+    const auto size = dll.length + DLL_PROC_SIZE;
+    
+    // Расчет
+    uint16_t crc = 0xFFFF;
+    for (size_t i = 0; i < size; i++)
     {
-        result += *data * 0xAC4F;
-        result ^= result >> 8;
+       auto x = (uint8_t)(data[i] ^ crc);
+       x ^= x << 4;
+       const uint16_t x16 = x;
+       crc = (crc >> 8) ^ (x16 << 8) ^ (x16 << 3) ^ (x >> 4);
     }
-    return result;
+
+    return crc;
 }
 
 ipc_slots_t::ipc_slots_t(void)
@@ -495,8 +508,11 @@ bool ipc_handler_host_t::packet_process(const ipc_packet_t &packet, const args_t
     
     // Запись в буффер
     auto buffer = (uint8_t *)command.buffer_pointer(dir);
-    assert(buffer != NULL || args.size <= 0);
-    memcpy(buffer + processing.offset, packet.apl, len);
+    if (args.size > 0)
+    {
+        assert(buffer != NULL);
+        memcpy(buffer + processing.offset, packet.apl, len);
+    }
     
     // Смещение указателей
     processing.offset += len;

@@ -49,8 +49,30 @@ static class esp_link_t : public ipc_link_t
     {
         // Два кэшированных пакета
         ipc_packet_t packet[2];
+        // Количество кэшированных пакетов
+        uint8_t input = 0;
         // Индекс передаваемого пакета
-        uint8_t index = array_length(packet);
+        uint8_t output = array_length(packet);
+        
+        // Переотправка с старого пакета
+        void restart(void)
+        { 
+            output = array_length(packet) - input; 
+        }
+        
+        // Сброс кэша
+        void clear(void)
+        {
+            input = 0;
+            output = array_length(packet); 
+        }
+        
+        // Учёт нового закэшированного пакета
+        void push(void)
+        { 
+            if (input < array_length(packet)) 
+                input++;
+        }
     } retry;
     
     // Счетчик ошибок фаз
@@ -76,12 +98,12 @@ protected:
         if (ipc_link_t::check_phase(packet))
         {
             // Фаза не слошлась, на другой стороне пропущен пакет
-            retry.index = 0;
+            retry.restart();
             
             // Обработка счетчика несовпадения фаз
             unphase_count += 2;
             if (unphase_count < ESP_SPI_IPC_TX_HZ * 10) // ...на 10 секунд
-                return false;
+                return true;
             
             // Жопа
             reset_slave();
@@ -97,7 +119,7 @@ protected:
     // Сброс прикладного уровня
     virtual void reset_layer(reset_reason_t reason, bool internal) override final
     {
-        retry.index = array_length(retry.packet);
+        retry.clear();
         // Базовый метод
         ipc_link_t::reset_layer(reason, internal);
         // Обработка счетчика ошибок передачи
@@ -109,10 +131,10 @@ public:
     // Получение пакета к выводу
     virtual void packet_output(ipc_packet_t &packet) override final
     {
-        if (retry.index < array_length(retry.packet))
+        if (retry.output < array_length(retry.packet))
         {
             // Переотправляем
-            packet = retry.packet[retry.index++];
+            packet = retry.packet[retry.output++];
             return;
         }
         
@@ -120,6 +142,7 @@ public:
         ipc_link_t::packet_output(packet);
         retry.packet[0] = retry.packet[1];
         retry.packet[1] = packet;
+        retry.push();
     }
 
     // Ввод полученного пакета
@@ -149,6 +172,18 @@ public:
         return true;
     }
 } esp_link;
+
+// Производит остановку каналов DMA
+static void esp_dma_stop()
+{
+    // DMA
+    DMA1_C2->CCR &= ~DMA_CCR_EN;                                                // Channel disable
+    DMA1_C3->CCR &= ~DMA_CCR_EN;                                                // Channel disable
+    DMA1->IFCR |= DMA_IFCR_CTCIF2;                                              // Clear CTCIF
+    // SPI
+    WAIT_WHILE(SPI1->SR & SPI_SR_BSY);                                          // Wait for idle
+    IO_PORT_SET(IO_ESP_CS);                                                     // Slave deselect
+}
 
 // Инициализация канала DMA
 static void esp_dma_channel_init(DMA_Channel_TypeDef *channel, uint32_t flags)
@@ -186,9 +221,12 @@ static timer_t esp_io_begin_timer([](void)
 // Событие завершения ввода/вывода
 static event_t esp_io_complete_event([](void)
 {
-    esp_io.active = false;
     // Извлекаем пакет
-    esp_link.packet_input(esp_io.dma.rx);
+    if (esp_io.active)
+    {
+        esp_io.active = false;
+        esp_link.packet_input(esp_io.dma.rx);
+    }
 });
 
 // Состояние сброса
@@ -241,6 +279,18 @@ static void esp_reset_do(void)
     if (esp_reset_state > ESP_RESET_STATE_IDLE)
         return;
     esp_reset_state = ESP_RESET_STATE_RESET;
+    
+    // Остановка DMA
+    if (esp_io.active)
+    {
+        esp_io.active = false;
+        IRQ_SAFE_ENTER();
+            esp_dma_stop();
+            SPI1->DR;                                                           // Clear RX
+            SPI1->SR;                                                           // Clear status
+        IRQ_SAFE_LEAVE();
+    }
+    
     // Остановка таймера опроса
     esp_io_begin_timer.stop();
     // Начало сброса
@@ -302,12 +352,7 @@ IRQ_ROUTINE
 void esp_interrupt_dma(void)
 {
     // DMA
-    DMA1->IFCR |= DMA_IFCR_CTCIF2;                                              // Clear CTCIF
-    DMA1_C2->CCR &= ~DMA_CCR_EN;                                                // Channel disable
-    DMA1_C3->CCR &= ~DMA_CCR_EN;                                                // Channel disable
-    // SPI
-    WAIT_WHILE(SPI1->SR & SPI_SR_BSY);                                          // Wait for idle
-    IO_PORT_SET(IO_ESP_CS);                                                     // Slave deselect
+    esp_dma_stop();
     // Event
     esp_io_complete_event.raise();
 }

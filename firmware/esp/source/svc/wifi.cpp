@@ -96,7 +96,7 @@ public:
             for (auto i = 0; i < count; i++)
             {
                 // Поиск сетки к которой подключены
-                const auto &ap = ap_records[i];
+                auto &ap = ap_records[i];
 
                 // Конвертирование MAC в строку
                 tool_mac_buffer_t mac_str;
@@ -110,6 +110,15 @@ public:
                     ap.authmode != WIFI_AUTH_OPEN ?
                         "yes" :
                         "no");
+
+                // Коррекция имени
+                char * const ssid = (char *)ap.ssid;
+                if (ssid[0] == '\0')
+                    strcpy(ssid, "hidden");
+
+                // Коррекция сигнала
+                if (ap.rssi >= 0)
+                    ap.rssi = INT8_MIN;
             }
 
         mutex.leave();
@@ -187,18 +196,18 @@ protected:
             if (changed[i])
             {
                 // Получаем интерфейс
-                changed[i] = false;
                 const auto &intf = wifi_info.intf[i];
 
                 // Проверка состояния
                 if (intf.state != WIFI_INTF_STATE_READY)
-                    return;
+                    continue;
 
                 // Сборка
                 command.request.intf = (wifi_intf_t)i;
                 command.request.ip = intf.ip;
 
                 // Передача
+                changed[i] = false;
                 transmit();
                 return;
             }
@@ -223,8 +232,6 @@ static os_event_group_t wifi_intf_event;
 
 // По подключению к чужой точке
 #define WIFI_INTF_EVENT_STATION     MASK_32(1, 0)
-// По созданию своей точки
-#define WIFI_INTF_EVENT_SOFTAP      MASK_32(1, 1)
 
 // Обновление IP адреса указанного интерфейса
 static void wifi_update_intf_address(tcpip_adapter_if_t intf)
@@ -264,21 +271,20 @@ static esp_err_t wifi_event_handler(void *ctx, system_event_t *event)
 
         case SYSTEM_EVENT_STA_START:
             LOGI("[Station] started...");
-            wifi_intf_event.set(WIFI_INTF_EVENT_STATION);
-
             break;
         case SYSTEM_EVENT_STA_STOP:
             LOGI("[Station] stopped...");
-            wifi_intf_event.reset(WIFI_INTF_EVENT_STATION);
             break;
 
         case SYSTEM_EVENT_STA_GOT_IP:
             LOGI("[Station] got IP: %s", ip4addr_ntoa(&info.got_ip.ip_info.ip));
             wifi_update_intf_address(TCPIP_ADAPTER_IF_STA);
+            wifi_intf_event.set(WIFI_INTF_EVENT_STATION);
             // io_led_green.flash();
             break;
         case SYSTEM_EVENT_STA_LOST_IP:
             LOGI("[Station] lost IP!");
+            wifi_intf_event.reset(WIFI_INTF_EVENT_STATION);
             break;
 
         case SYSTEM_EVENT_STA_CONNECTED:
@@ -289,6 +295,7 @@ static esp_err_t wifi_event_handler(void *ctx, system_event_t *event)
 
         case SYSTEM_EVENT_STA_DISCONNECTED:
             LOGI("[Station] disconnected, reason: %d", info.disconnected.reason);
+            wifi_intf_event.reset(WIFI_INTF_EVENT_STATION);
             if (wifi_settings.intf[WIFI_INTF_STATION].use)
             {
                 // io_led_yellow.state_set(true);
@@ -300,13 +307,11 @@ static esp_err_t wifi_event_handler(void *ctx, system_event_t *event)
 
         case SYSTEM_EVENT_AP_START:
             LOGI("[Softap] started...");
-            wifi_intf_event.set(WIFI_INTF_EVENT_SOFTAP);
             wifi_update_intf_address(TCPIP_ADAPTER_IF_AP);
             break;
         case SYSTEM_EVENT_AP_STOP:
             LOGI("[Softap] stopped...");
             wifi_info.intf[WIFI_INTF_SOFTAP].state = WIFI_INTF_STATE_IDLE;
-            wifi_intf_event.reset(WIFI_INTF_EVENT_SOFTAP);
             break;
 
         case SYSTEM_EVENT_AP_STACONNECTED:
@@ -387,6 +392,7 @@ protected:
 
                 // Имя, пароль
                 memcpy(config.ap.ssid, intf.ssid, sizeof(config.ap.ssid));
+                config.ap.ssid_len = (uint8_t)strlen(intf.ssid);
                 memcpy(config.ap.password, intf.password, sizeof(wifi_password_t));
 
                 // Авторизация
@@ -620,5 +626,5 @@ void wifi_init(void)
 
 bool wifi_wait(os_tick_t ticks)
 {
-    return wifi_intf_event.wait(WIFI_INTF_EVENT_STATION | WIFI_INTF_EVENT_SOFTAP, false, ticks);
+    return wifi_intf_event.wait(WIFI_INTF_EVENT_STATION, false, ticks);
 }

@@ -2890,6 +2890,9 @@
             <name>$PROJ_DIR$\..\common\source\common.h</name>
         </file>
         <file>
+            <name>$PROJ_DIR$\source\io.h</name>
+        </file>
+        <file>
             <name>$PROJ_DIR$\source\system.h</name>
         </file>
         <file>
@@ -2906,9 +2909,6 @@
         <name>periphery</name>
         <file>
             <name>$PROJ_DIR$\source\esp.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\i2c.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\source\io.cpp</name>
