@@ -174,7 +174,7 @@ public:
 } esp_link;
 
 // Производит остановку каналов DMA
-static void esp_dma_stop()
+static void esp_dma_stop(void)
 {
     // DMA
     DMA1_C2->CCR &= ~DMA_CCR_EN;                                                // Channel disable

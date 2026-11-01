@@ -25,7 +25,7 @@ static bool wifi_check(esp_err_t err, const char *what)
 }
 
 // Обёртка с подстановкой текста вызова
-#define WIFI_CHECK(expr)	wifi_check(expr, #expr)
+#define WIFI_CHECK(expr)    wifi_check(expr, #expr)
 
 // Информация о сети
 static wifi_info_t wifi_info;

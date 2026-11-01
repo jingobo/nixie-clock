@@ -13,17 +13,63 @@ define block CSTACK with alignment = 8, size = 2K { };
 
 /* Размер хранилища */
 define symbol STORAGE_SIZE = 1K;
+/* Размер страницы Flash */
+define symbol FLASH_PAGE_SIZE = 1K;
 
 /* Хранилище настроек */
-define block STORAGE_RW with alignment = 8, size = STORAGE_SIZE { rw section .storage };
-define block STORAGE_RO with alignment = 1K, size = STORAGE_SIZE { ro section .storage_init };
+define section .storage_data
+{
+    /* Для сброса настроек при прошивке */
+    udata32 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF;
+};
+define block STORAGE_DEF
+{ 
+    ro section .storage_init 
+};
+define block STORAGE_RW with alignment = 8, size = STORAGE_SIZE 
+{
+    rw section .storage 
+};
+define block STORAGE_RO with alignment = FLASH_PAGE_SIZE, size = STORAGE_SIZE 
+{ 
+    ro section .storage_data
+};
+
+/* Секции к удержанию */
+keep
+{
+    section .storage_data
+};
 
 /* Инициализация */
-initialize by copy { rw };
-initialize by copy with packing = none { section .storage };
-do not initialize  { section .noinit };
+initialize by copy 
+{ 
+    rw 
+};
+initialize manually with packing = none 
+{ 
+    section .storage 
+};
+do not initialize
+{
+    section .noinit 
+};
 
 /* Размещение */
-place at address MEM:ROM_START { ro section .intvec };
-place in ROM_REGION { ro, block STORAGE_RO };
-place in RAM_REGION { rw, block STORAGE_RW, block CSTACK, block HEAP };
+place at address MEM:ROM_START 
+{ 
+    ro section .intvec 
+};
+place in ROM_REGION 
+{ 
+    ro, 
+    block STORAGE_RO,
+    block STORAGE_DEF 
+};
+place in RAM_REGION 
+{ 
+    rw, 
+    block STORAGE_RW, 
+    block CSTACK, 
+    block HEAP 
+};
