@@ -177,7 +177,6 @@ void nixie_init(void)
     TIM4->CR1 = TIM_CR1_OPM;                                                    // TIM disable, UEV on, OPM on, Up, CMS edge, Clock /1, ARR preload off
     TIM4->PSC = FMCU_NORMAL_HZ / (NIXIE_MUX_HZ * (HMI_SAT_COUNT + 1)) - 1;      // Prescaler (frequency)
     TIM4->ARR = HMI_SAT_MAX + NIXIE_SAT_DX - 1;                                 // PWM Period
-    TIM4->BDTR = TIM_BDTR_MOE;                                                  // Main output enable
     
     // Настройка канала 2
     TIM4->CCR2 = HMI_SAT_MAX;                                                   // Update CC2 value (prevent initial output high state)

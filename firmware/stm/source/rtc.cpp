@@ -144,6 +144,17 @@ void rtc_time_set(const datetime_t &value)
 {
     rtc_time = value;
     rtc_week_day = value.day_week();
+
+    IRQ_SAFE_ENTER();
+        rtc_backup_access_allow();
+            rtc_wait_operation_off();
+                RTC->CRL |= RTC_CRL_CNF;                                        // Enter cfg mode
+                    RTC->CNTH = 0;                                              // Reset Hi part
+                    RTC->CNTL = 0;                                              // Reset Lo part
+                RTC->CRL &= ~RTC_CRL_CNF;                                       // Leave cfg mode
+            rtc_wait_operation_off();
+        rtc_backup_access_deny();
+    IRQ_SAFE_LEAVE();
 }
 
 void rtc_lse_freq_set(uint16_t value)

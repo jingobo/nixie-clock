@@ -111,7 +111,6 @@ void neon_init(void)
     TIM2->CR1 = TIM_CR1_OPM;                                                    // TIM disable, UEV on, OPM on, Up, CMS edge, Clock /1, ARR preload off
     TIM2->PSC = FMCU_NORMAL_HZ / (NEON_MUX_HZ * (HMI_SAT_COUNT + 1)) - 1;       // Prescaler (frequency)
     TIM2->ARR = HMI_SAT_MAX + NEON_SAT_DX - 1;                                  // PWM Period
-    TIM2->BDTR = TIM_BDTR_MOE;                                                  // Main Output enable
     
     // Настройка канала 3
     TIM2->CCR3 = HMI_SAT_MAX;                                                   // Update CC3 value (prevent initial output high state)

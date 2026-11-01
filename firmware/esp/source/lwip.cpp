@@ -11,7 +11,7 @@ bool lwip_socket_bio(lwip_socket_t socket)
     assert(socket > LWIP_INVALID_SOCKET);
     // Установка таймаута ожидания данных в 250 мС
 #if LWIP_SO_SNDRCVTIMEO_NONSTANDARD
-    auto tv = 100;
+    auto tv = 250;
 #else
     timeval tv = { 0, 250000 };
 #endif

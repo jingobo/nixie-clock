@@ -2260,6 +2260,9 @@
         <name>$PROJ_DIR$\source\random.cpp</name>
     </file>
     <file>
+        <name>$PROJ_DIR$\linker\stm32f103x8.icf</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\source\storage.cpp</name>
     </file>
     <file>

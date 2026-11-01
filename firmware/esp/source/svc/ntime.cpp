@@ -72,8 +72,7 @@ static bool ntime_try_host(const char *host)
     LOGI("Try host %s", host);
 
     // Определение IP адреса
-    sockaddr_in ep_addr;
-    memset(&ep_addr, 0, sizeof(ep_addr));
+    sockaddr_in ep_addr = { };
     ep_addr.sin_family = PF_INET;
     ep_addr.sin_port = htons(123);
     {
