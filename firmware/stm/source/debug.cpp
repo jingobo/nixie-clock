@@ -4,6 +4,8 @@
 #include "event.h"
 #include "debug.h"
 
+#ifndef NDEBUG
+
 // Используемый канал DMA
 static DMA_Channel_TypeDef * const DEBUG_DMA_C7 = DMA1_Channel7;
 
@@ -81,10 +83,8 @@ void debug_init()
 
 void debug_pulse(void)
 {
-#ifdef DEBUG
     IO_PORT_SET(IO_RSV4);
     IO_PORT_RESET(IO_RSV4);
-#endif
 }
 
 void debug_write(const void *source, size_t size)
@@ -120,3 +120,5 @@ void debug_interrupt_dma(void)
 
     debug_buffer_pool_ev.raise();
 }
+
+#endif // NDEBUG

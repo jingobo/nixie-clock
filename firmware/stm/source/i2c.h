@@ -19,6 +19,7 @@ inline void i2c_init(void)
     // Конфигурирование I2C1
     I2C1->CR2 = I2C_CR2_FREQ_4 | I2C_CR2_FREQ_5;                                // APB 48 MHz
     I2C1->CCR = (I2C_CCR_CCR & 5) | I2C_CCR_DUTY | I2C_CCR_FS;                  // 400 KHz @ APB 48 MHz, FM, 16:9
+    I2C1->TRISE = 15;                                                           // Rise time 300 nS
     I2C1->CR1 = I2C_CR1_PE;                                                     // I2C on
 }
 

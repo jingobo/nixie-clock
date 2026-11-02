@@ -146,7 +146,7 @@ protected:
     virtual void refresh(void) override final;
     
     // Событие обработки новых данных
-    virtual void data_changed(hmi_rank_t index, nixie_data_t &data) override final;
+    virtual void data_changed(hmi_rank_t index, const nixie_data_t &data) override final;
     
 public:
     // Режим эффекта по разрядам

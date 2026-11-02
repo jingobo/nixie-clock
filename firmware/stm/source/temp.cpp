@@ -5,6 +5,8 @@
 #include "xmath.h"
 #include "system.h"
 
+#if 0
+
 // Используемый канал DMA TX
 static DMA_Channel_TypeDef * const TEMP_DMA_C4 = DMA1_Channel4;
 // Используемый канал DMA RX
@@ -438,3 +440,5 @@ void temp_interrupt_dma(void)
     // Событие
     temp_dma_event.raise();
 }
+
+#endif // off

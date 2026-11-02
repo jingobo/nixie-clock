@@ -28,12 +28,16 @@ __task __noreturn void main(void)
     wdt_init();
     rtc_init();
     io_init();
+
+    // Отладка
+#ifndef NDEBUG
+    debug_init();
+#endif
     
     // Остальные модули
     esp_init();
     led_init();
     neon_init();
-    debug_init();
     light_init();
     nixie_init();
     screen_init();

@@ -54,7 +54,7 @@ protected:
     }
         
     // Обработчик изменения данных
-    virtual void data_changed(hmi_rank_t index, data_t &data) override final
+    virtual void data_changed(hmi_rank_t index, const data_t &data) override final
     {
         dest[index] = data;
         // По умолчанию передача дальше

@@ -81,7 +81,7 @@ static class nixie_display_t : public nixie_model_t::display_t
     
 protected:
     // Обработчик изменения данных
-    virtual void data_changed(hmi_rank_t index, nixie_data_t &data) override final
+    virtual void data_changed(hmi_rank_t index, const nixie_data_t &data) override final
     {
         // Установка данных
         out[index].unchanged = false;
@@ -406,7 +406,7 @@ void nixie_switcher_t::refresh(void)
     }
 }
 
-void nixie_switcher_t::data_changed(hmi_rank_t index, nixie_data_t &data)
+void nixie_switcher_t::data_changed(hmi_rank_t index, const nixie_data_t &data)
 {
     // Реакция только на изменение цифры
     auto last = in_get(index).digit;

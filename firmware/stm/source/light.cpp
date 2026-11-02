@@ -301,8 +301,8 @@ public:
         if (!write(0x21))                                                       // Single Hi-Res 2 
             return 0;
 
-        // 1 секунда
-        return XK(120);
+        // 180 мС по даташиту
+        return XK(180);
     }
     
     // Производит чтение результата
@@ -499,7 +499,7 @@ static void light_state_timer_cb(void)
                 }
                 
                 // Переход к чтению
-                light_state_next_set(LIGHT_STATE_READING, delay + 50);
+                light_state_next_set(LIGHT_STATE_READING, delay + XK(20));
             }
             break;
             
@@ -614,7 +614,7 @@ protected:
     }
         
     // Обработчик изменения данных
-    virtual void data_changed(hmi_rank_t index, data_t &data) override final
+    virtual void data_changed(hmi_rank_t index, const data_t &data) override final
     {
         if (frame != frame_count)
             return;

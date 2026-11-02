@@ -6,7 +6,6 @@
 #include "mcu.h"
 #include "rtc.h"
 #include "led.h"
-#include "temp.h"
 #include "debug.h"
 #include "timer.h"
 #include "storage.h"
@@ -61,6 +60,11 @@ struct nvic_vtbl_t
     void (* irq_handler[58])(void);
 };
 
+// Более краткая заглушка прерывания
+#ifdef NDEBUG
+    #define debug_interrupt_dma     nvic_interrupt_dummy
+#endif
+
 extern "C"
 {
     // Точка старта программы
@@ -104,7 +108,7 @@ extern "C"
             esp_interrupt_dma,                      // DMA1 Channel 2
             nvic_interrupt_dummy,                   // DMA1 Channel 3
             nvic_interrupt_dummy,                   // DMA1 Channel 4
-            temp_interrupt_dma,                     // DMA1 Channel 5
+            nvic_interrupt_dummy,                   // DMA1 Channel 5
             led_interrupt_dma,                      // DMA1 Channel 6
             debug_interrupt_dma,                    // DMA1 Channel 7
             nvic_interrupt_dummy,                   // ADC1 & ADC2

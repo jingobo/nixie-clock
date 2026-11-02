@@ -39,7 +39,7 @@ static class neon_display_t : public neon_model_t::display_t
     uint8_t nmi = 0;
 protected:
     // Обработчик изменения данных
-    virtual void data_changed(hmi_rank_t index, neon_data_t &data) override final
+    virtual void data_changed(hmi_rank_t index, const neon_data_t &data) override final
     {
         // Установка данных
         out[index].unchanged = false;

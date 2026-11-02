@@ -45,7 +45,7 @@ static class led_display_t : public led_model_t::display_t
     bool uploaded = false;
 protected:
     // Обработчик изменения данных
-    virtual void data_changed(hmi_rank_t index, led_data_t &data) override final
+    virtual void data_changed(hmi_rank_t index, const led_data_t &data) override final
     {
         uploaded = false;
     }

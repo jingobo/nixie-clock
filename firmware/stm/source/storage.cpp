@@ -73,7 +73,7 @@ static void storage_flash_update(void)
         FLASH->CR |= FLASH_CR_PG;                                               // Flash programming
         {
             // Размер секции хранилища
-            static auto SIZE = STORAGE_SIZE;
+            static volatile auto SIZE = STORAGE_SIZE;
             
             // Источник и приёмник данных
             auto source = (uint16_t *)__sfb(STORAGE_SECTION);

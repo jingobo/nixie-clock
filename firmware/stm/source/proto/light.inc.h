@@ -23,6 +23,7 @@ struct light_settings_t
     bool check(void) const
     {
         return exposure <= LIGHT_EXPOSURE_MAX &&
+               gain >= -30 && gain <= 30 &&
                level <= LIGHT_LEVEL_MAX &&
                smooth <= HMI_TIME_COUNT &&
                ipc_bool_check(autoset) &&

@@ -43,6 +43,8 @@ hmi_rgb_t hmi_hsv_t::to_rgb(void) const
         case 3: r = p, g = q, b = v; break;
         case 4: r = t, g = p, b = v; break;
         case 5: r = v, g = p, b = q; break;
+        default:
+            assert(false);
     }
 
     const hmi_rgb_t result = hmi_rgb_init(

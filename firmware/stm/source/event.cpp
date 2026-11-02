@@ -39,10 +39,9 @@ void event_t::process(void)
     uint8_t i;
     IRQ_SAFE_ENTER();
         // Определяем какой список был активен
-        if (event_list.active == event_list.item + 0)
-            i = 0;
-        else if (event_list.active == event_list.item + 1)
-            i = 1;
+        i = event_list.active == event_list.item ?
+            0 :
+            1;
         // Выбираем активным списком другой
         event_list.active = event_list.item + (i ^ 1);
         assert(event_list.active->empty());

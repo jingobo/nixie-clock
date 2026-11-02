@@ -291,7 +291,7 @@ public:
         virtual void side_changed(list_side_t side) = 0;
         
         // Обработчик изменения данных
-        virtual void data_changed(hmi_rank_t index, DATA &data) = 0;
+        virtual void data_changed(hmi_rank_t index, const DATA &data) = 0;
         
         // Получсет данные по указанному разряду
         DATA in_get(hmi_rank_t index) const
@@ -432,7 +432,7 @@ public:
         }
 
         // Обработчик изменения данных
-        virtual void data_changed(hmi_rank_t index, DATA &data) override final
+        virtual void data_changed(hmi_rank_t index, const DATA &data) override final
         {
             // В источник могут прилететь только данные предыдущей сцены
             transceiver_t::out_set(index, data);
@@ -580,7 +580,7 @@ public:
         }
         
         // Обработчик изменения данных
-        virtual void data_changed(hmi_rank_t index, DATA &data) override
+        virtual void data_changed(hmi_rank_t index, const DATA &data) override
         {
             // По умолчанию передача дальше
             transceiver_t::out_set(index, data);

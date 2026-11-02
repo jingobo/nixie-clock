@@ -743,6 +743,9 @@ static class display_scene_heat_t : public display_scene_t
             // Базовый метод
             source_t::attached();
             
+            // Сброс прескалера фазы
+            frame = 0;
+            
             // Рандомизация цветов
             {
                 const auto hue = (hmi_sat_t)random_range_get(HMI_SAT_MIN, HMI_SAT_MAX);
