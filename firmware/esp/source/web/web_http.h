@@ -129,6 +129,8 @@ class web_http_handler_t : public web_slot_handler_t
             STATE_CONTENT_TYPE_HEAD,
             // Тип контента (значение)
             STATE_CONTENT_TYPE_BODY,
+            // Кодирование контента gzip
+            STATE_CONTENT_ENCODING,
             // Имя динамического заголовка
             STATE_DYNAMIC_HEADER_NAME,
             // Значение динамического заголовка

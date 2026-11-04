@@ -33,6 +33,7 @@ static const char WEB_HTTP_STR_PROTO_VERSION_0[] = "HTTP/1.0";
 static const char WEB_HTTP_STR_PROTO_VERSION_1[] = "HTTP/1.1";
 static const char WEB_HTTP_STR_CONTENT_LENGTH[] = "Content-Length: ";
 static const char WEB_HTTP_STR_CONTENT_TYPE[] = "Content-Type: ";
+static const char WEB_HTTP_STR_CONTENT_ENCODING[] = "Content-Encoding: gzip" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_FRM_NUMBER_CRLF[] = "%d" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_WEBSOCKET_GUID[] = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -56,6 +57,8 @@ static const char WEB_HTTP_STR_FILE_EXT_GIF[] = "gif";
 static const char WEB_HTTP_STR_FILE_EXT_JS[] = "js";
 static const char WEB_HTTP_STR_FILE_EXT_ICO[] = "ico";
 static const char WEB_HTTP_STR_FILE_EXT_JPG[] = "jpg";
+static const char WEB_HTTP_STR_FILE_EXT_SVG[] = "svg";
+static const char WEB_HTTP_STR_FILE_EXT_JSON[] = "json";
 
 // --- Строки MIME типов --- //
 
@@ -66,6 +69,8 @@ static const char WEB_HTTP_STR_CONTENT_TYPE_GIF[] = "image/gif" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_CONTENT_TYPE_JS[] = "application/javascript" WEB_HTTP_CHARSET_UTF8;
 static const char WEB_HTTP_STR_CONTENT_TYPE_ICO[] = "image/x-icon" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_CONTENT_TYPE_JPG[] = "image/jpeg" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_CONTENT_TYPE_SVG[] = "image/svg+xml" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_CONTENT_TYPE_JSON[] = "application/manifest+json" WEB_HTTP_CRLF;
 
 // --- Строки HTTP заголовоков --- //
 
@@ -110,6 +115,8 @@ const web_http_handler_t::content_type_t web_http_handler_t::CONTENT_TYPES[] =
     { WEB_HTTP_STR_FILE_EXT_JS,     WEB_HTTP_STR_CONTENT_TYPE_JS },
     { WEB_HTTP_STR_FILE_EXT_ICO,    WEB_HTTP_STR_CONTENT_TYPE_ICO },
     { WEB_HTTP_STR_FILE_EXT_JPG,    WEB_HTTP_STR_CONTENT_TYPE_JPG },
+    { WEB_HTTP_STR_FILE_EXT_SVG,    WEB_HTTP_STR_CONTENT_TYPE_SVG },
+    { WEB_HTTP_STR_FILE_EXT_JSON,   WEB_HTTP_STR_CONTENT_TYPE_JSON },
 };
 
 // Для хэширования WebSocket рукопожатий
@@ -391,6 +398,15 @@ size_t web_http_handler_t::response_t::process(web_slot_buffer_t dest)
             case STATE_CONTENT_TYPE_BODY:
                 assert(mime != NULL);
                 return send_str(dest, mime, strlen(mime));
+
+            // --- Кодирование контента --- //
+            case STATE_CONTENT_ENCODING:
+                if (!file.opened())
+                {
+                    state = STATE_DYNAMIC_HEADER_NAME;
+                    continue;
+                }
+                return send_str(dest, WEB_HTTP_STR_CONTENT_ENCODING, strlen(WEB_HTTP_STR_CONTENT_ENCODING));
 
             // --- Длинна контента --- //
             case STATE_CONTENT_LENGTH_HEAD:

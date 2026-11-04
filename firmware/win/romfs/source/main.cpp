@@ -1,5 +1,7 @@
-﻿#include <romfs.h>
+﻿#include <zlib.h>
+#include <romfs.h>
 #include <string>
+#include <vector>
 #include <fstream>
 #include <iostream>
 #include <algorithm>
@@ -52,26 +54,50 @@ static class : romfs_t::builder_t
             out_error("Size too big!");
             return false;
         }
-        auto size = (romfs_t::size_t)input.tellg();
+        const auto size = (romfs_t::size_t)input.tellg();
         cout << "File size: " << size << endl;
-        // Запись заголовка
-        if (!file_new(rel_path, size))
-            return false;
-        // Запись файла
+        // Чтение файла целиком
+        vector<char> raw(size);
         input.seekg(0, ios::beg);
-        while (!input.eof())
+        if (size > 0)
         {
-            // Чтение блока из исходного файла
-            input.read(buffer, sizeof(buffer));
-            auto readed = input.gcount();
-            if (readed <= 0)
-                continue;
-            // Запись блока в выходной файл
-            if (!file_write(buffer, (romfs_t::size_t)readed))
+            input.read(raw.data(), size);
+            if ((romfs_t::size_t)input.gcount() != size)
+            {
+                out_error("Unable to read input!");
                 return false;
+            }
         }
         // Закрытие исходжного файла
         input.close();
+        // Упаковка содержимого
+        z_stream zs;
+        memset(&zs, 0, sizeof(zs));
+        if (deflateInit2(&zs, Z_BEST_COMPRESSION, Z_DEFLATED, 31, 9, Z_DEFAULT_STRATEGY) != Z_OK)
+        {
+            out_error("Unable to init packer!");
+            return false;
+        }
+        vector<uint8_t> packed(deflateBound(&zs, size));
+        zs.avail_in = size;
+        zs.avail_out = packed.size();
+        zs.next_in = (Bytef *)raw.data();
+        zs.next_out = (Bytef *)packed.data();
+        const auto zr = deflate(&zs, Z_FINISH);
+        const romfs_t::size_t packed_size = zs.total_out;
+        deflateEnd(&zs);
+        if (zr != Z_STREAM_END)
+        {
+            out_error("Unable to pack input!");
+            return false;
+        }
+        cout << "Packed size: " << packed_size << endl;
+        // Запись заголовка
+        if (!file_new(rel_path, packed_size))
+            return false;
+        // Запись упакованного содержимого
+        if (packed_size > 0 && !file_write(packed.data(), packed_size))
+            return false;
         // Завершение файла
         return file_finalize();
     }
