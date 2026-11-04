@@ -371,6 +371,8 @@ void nixie_switcher_t::refresh(void)
                             break;
                             
                         case EFFECT_SWITCH_IN:
+                            if (digit >= NIXIE_DIGIT_SPACE)
+                                digit = 0;
                             place = NIXIE_PLACES_BY_DIGITS[digit];
                             if (place != 9 || to_normal)
                                 digit = nixie_next_digit_in_depth(digit);
@@ -379,6 +381,8 @@ void nixie_switcher_t::refresh(void)
                             break;
                             
                         case EFFECT_SWITCH_OUT:
+                            if (digit >= NIXIE_DIGIT_SPACE)
+                                digit = 9;
                             place = NIXIE_PLACES_BY_DIGITS[digit];
                             if (place != 0 || to_normal)
                                 digit = nixie_next_digit_out_depth(digit);

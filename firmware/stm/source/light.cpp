@@ -361,8 +361,11 @@ static __no_init enum light_state_t
     LIGHT_STATE_READING,
 } light_state;
 
+// Количество датчиков
+constexpr auto LIGHT_SENSOR_COUNT = array_length(LIGHT_SENSORS);
+
 // Текущий используемый датчик
-static uint8_t light_sensor = array_length(LIGHT_SENSORS);
+static uint8_t light_sensor = LIGHT_SENSOR_COUNT;
 
 // Максимальное покзаание в люксах
 static __no_init float_t light_max_lux;
@@ -434,7 +437,13 @@ static void light_state_next_set(light_state_t state, uint32_t us = TIMER_US_MIN
 static void light_measure_error(void)
 {
     // Переход к следующему датчику
-    if (++light_sensor >= array_length(LIGHT_SENSORS))
+    light_sensor++;
+    
+    // Нужна ли пауза на круге
+    const auto delay = light_sensor == LIGHT_SENSOR_COUNT;
+    
+    // Проверка на переполнение круга
+    if (delay || light_sensor > LIGHT_SENSOR_COUNT)
         light_sensor = 0;
     
     // Текущее значение не известно
@@ -442,7 +451,7 @@ static void light_measure_error(void)
     light_level_flush();
     
     // Переход к детектированию
-    light_state_next_set(LIGHT_STATE_DETECT);
+    light_state_next_set(LIGHT_STATE_DETECT, delay ? XK(100) : TIMER_US_MIN);
 }
 
 // Обработчик таймера автомата состояний

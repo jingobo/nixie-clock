@@ -2059,7 +2059,7 @@ app.page =
             base.onchange = () => this.onchange();
             
             // Настройка слайдера
-            dom.setupDurationSlider(20);
+            dom.setupSlider(5, 30, v => v + "с");
             const timeoutSlider = dom.find(".disp-class-timeout-slider");
             timeoutSlider.on("input", base.onchange);
             

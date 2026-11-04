@@ -124,6 +124,13 @@ public:
         return success;
     }
 
+    // Отмена обработки
+    void abort(void)
+    {
+        if (running)
+            report(false);
+    }
+
     // Обработчик секундного события
     void second(void)
     {
@@ -203,7 +210,9 @@ protected:
             return;
         
         // При получении ответа - синхронизация
-        ntime_command_handler_time_sync.go();
+        if (ntime_command_handler_time_sync.go())
+            return;
+        ntime_synchronizer.abort();
     }
 public:
     /* Значение 2500 мС повтора связанно с тем что так попадают звезды и ответ
@@ -408,6 +417,11 @@ protected:
         if (idle)
             return;
         
+        // Сброс синхронизации если сменился пояс или смещение
+        if (ntime_sync_settings.timezone != command.request.timezone ||
+            ntime_sync_settings.offset != command.request.offset)
+            ntime_sync_seconds_reset();
+            
         // Установка настроек
         ntime_sync_settings = command.request;
         storage_modified();

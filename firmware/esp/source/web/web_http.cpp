@@ -70,7 +70,7 @@ static const char WEB_HTTP_STR_CONTENT_TYPE_JPG[] = "image/jpeg" WEB_HTTP_CRLF;
 // --- Строки HTTP заголовоков --- //
 
 static const char WEB_HTTP_STR_HEADER_CONNECTION[] = "connection";
-static const char WEB_HTTP_STR_HEADER_CONNECTION_CLOSED[] = "closed";
+static const char WEB_HTTP_STR_HEADER_CONNECTION_CLOSED[] = "close";
 static const char WEB_HTTP_STR_HEADER_CONNECTION_UPGRADE[] = "upgrade";
 static const char WEB_HTTP_STR_HEADER_UPGRADE[] = "upgrade";
 static const char WEB_HTTP_STR_HEADER_UPGRADE_WEBSOCKET[] = "websocket";
@@ -278,7 +278,7 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                         str_lower(headers.temp.value);
                         if (!strcmp(headers.temp.value, WEB_HTTP_STR_HEADER_CONNECTION_CLOSED))
                             headers.connection = HTTP_HEADER_CONNECTION_CLOSED;
-                        else if (!strcmp(headers.temp.value, WEB_HTTP_STR_HEADER_CONNECTION_UPGRADE))
+                        else if (strstr(headers.temp.value, WEB_HTTP_STR_HEADER_CONNECTION_UPGRADE) != NULL)
                             headers.connection = HTTP_HEADER_CONNECTION_UPGRADE;
                     }
                     else if (!strcmp(headers.temp.name, WEB_HTTP_STR_HEADER_UPGRADE))
@@ -432,7 +432,7 @@ size_t web_http_handler_t::response_t::process(web_slot_buffer_t dest)
                 // Если смещения нет - указываем сколько данных всего
                 if (offset <= 0)
                     total = file.size();
-                else if (!file.seek(offset))
+                if (!file.seek(offset))
                     return 0;
                 // Определение количества передаваемых байт
                 {
