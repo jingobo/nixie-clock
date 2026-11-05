@@ -11,7 +11,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\common\source\romfs.cpp" />
+    <ClCompile Include="..\..\com\source\romfs.cpp" />
     <ClCompile Include="source\main.cpp" />
   </ItemGroup>
   <ItemGroup Label="zlib">
@@ -37,8 +37,8 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\common\source\common.h" />
-    <ClInclude Include="..\..\common\source\romfs.h" />
+    <ClInclude Include="..\..\com\source\common.h" />
+    <ClInclude Include="..\..\com\source\romfs.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>
@@ -77,13 +77,13 @@
     <LinkIncremental>true</LinkIncremental>
     <OutDir>$(SolutionDir)\output\$(Configuration)\</OutDir>
     <IntDir>obj\$(Configuration)\</IntDir>
-    <IncludePath>$(SolutionDir)..\..\common\source;$(SolutionDir)..;$(SolutionDir)zlib;$(IncludePath)</IncludePath>
+    <IncludePath>$(SolutionDir)..\..\com\source;$(SolutionDir)..;$(SolutionDir)zlib;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='release|Win32'">
     <LinkIncremental>false</LinkIncremental>
     <OutDir>$(SolutionDir)\output\$(Configuration)\</OutDir>
     <IntDir>obj\$(Configuration)\</IntDir>
-    <IncludePath>$(SolutionDir)..\..\common\source;$(SolutionDir)..;$(SolutionDir)zlib;$(IncludePath)</IncludePath>
+    <IncludePath>$(SolutionDir)..\..\com\source;$(SolutionDir)..;$(SolutionDir)zlib;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='debug|Win32'">
     <ClCompile>

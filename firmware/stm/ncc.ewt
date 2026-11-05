@@ -2880,14 +2880,14 @@
                 <name>$PROJ_DIR$\source\proto\screen.inc.h</name>
             </file>
             <file>
-                <name>$PROJ_DIR$\..\common\source\proto\time.inc.h</name>
+                <name>$PROJ_DIR$\..\com\source\proto\time.inc.h</name>
             </file>
             <file>
-                <name>$PROJ_DIR$\..\common\source\proto\wifi.inc.h</name>
+                <name>$PROJ_DIR$\..\com\source\proto\wifi.inc.h</name>
             </file>
         </group>
         <file>
-            <name>$PROJ_DIR$\..\common\source\common.h</name>
+            <name>$PROJ_DIR$\..\com\source\common.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\source\io.h</name>
@@ -2902,7 +2902,7 @@
             <name>$PROJ_DIR$\source\xmath.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\common\source\xwifi.h</name>
+            <name>$PROJ_DIR$\..\com\source\xwifi.h</name>
         </file>
     </group>
     <group>
@@ -2933,7 +2933,7 @@
         </file>
     </group>
     <file>
-        <name>$PROJ_DIR$\..\common\source\datetime.cpp</name>
+        <name>$PROJ_DIR$\..\com\source\datetime.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\debug.cpp</name>
@@ -2942,10 +2942,10 @@
         <name>$PROJ_DIR$\source\event.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\common\source\ipc.cpp</name>
+        <name>$PROJ_DIR$\..\com\source\ipc.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\common\source\list.cpp</name>
+        <name>$PROJ_DIR$\..\com\source\list.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\main.cpp</name>

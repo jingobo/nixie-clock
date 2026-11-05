@@ -4,10 +4,10 @@
     <Filter Include="source">
       <UniqueIdentifier>{1ab673be-6dcd-4556-844a-aa7f186bd72c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="source\common">
+    <Filter Include="source\com">
       <UniqueIdentifier>{3d3a7a2b-6420-47ed-b5cf-fefdda754873}</UniqueIdentifier>
     </Filter>
-    <Filter Include="zlib">
+    <Filter Include="source\zlib">
       <UniqueIdentifier>{0e1a6c5f-5f3c-4f9a-9a1f-1c0d2b7a4e13}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -15,33 +15,33 @@
     <ClCompile Include="source\main.cpp">
       <Filter>source</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\common\source\romfs.cpp">
-      <Filter>source\common</Filter>
+    <ClCompile Include="..\..\com\source\romfs.cpp">
+      <Filter>source\com</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\common\source\common.h">
-      <Filter>source\common</Filter>
+    <ClInclude Include="..\..\com\source\common.h">
+      <Filter>source\com</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\common\source\romfs.h">
-      <Filter>source\common</Filter>
+    <ClInclude Include="..\..\com\source\romfs.h">
+      <Filter>source\com</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="zlib\adler32.c">
-      <Filter>zlib</Filter>
+      <Filter>source\zlib</Filter>
     </ClCompile>
     <ClCompile Include="zlib\crc32.c">
-      <Filter>zlib</Filter>
+      <Filter>source\zlib</Filter>
     </ClCompile>
     <ClCompile Include="zlib\deflate.c">
-      <Filter>zlib</Filter>
+      <Filter>source\zlib</Filter>
     </ClCompile>
     <ClCompile Include="zlib\trees.c">
-      <Filter>zlib</Filter>
+      <Filter>source\zlib</Filter>
     </ClCompile>
     <ClCompile Include="zlib\zutil.c">
-      <Filter>zlib</Filter>
+      <Filter>source\zlib</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
