@@ -2933,6 +2933,9 @@
         </file>
     </group>
     <file>
+        <name>$PROJ_DIR$\..\com\source\crc32.cpp</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\..\com\source\datetime.cpp</name>
     </file>
     <file>

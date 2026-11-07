@@ -8,5 +8,5 @@ include $(IDF_PATH)/make/project.mk
 .PHONY: romfs
 romfs:
 	npm run build-prod --prefix $(PROJECT_PATH)/meta/web
-	$(PROJECT_PATH)/../win/romfs/output/release/romfs.exe $(PROJECT_PATH)/meta/web/dist
+	$(PROJECT_PATH)/../win/romfs/output/release/romfs.exe -z $(PROJECT_PATH)/meta/web/dist
 	$(ESPTOOLPY_WRITE_FLASH) 0x100000 $(PROJECT_PATH)/meta/web/dist.rom

@@ -18,8 +18,8 @@ protected:
     // Низкоуровневое чтение по указанному смещению
     virtual bool read(void *dest, size_t size, size_t offset) override final
     {
-        if (fs_partition == NULL)
-            return false;
+        assert(fs_partition != NULL);
+
         fs_sync.enter();
             auto result = esp_partition_read(fs_partition, offset, dest, size) == ESP_OK;
         fs_sync.leave();
@@ -45,6 +45,11 @@ void fs_init(void)
     UNUSED(bts);
     tool_byte_to_string(fs_partition->size, bts);
     LOGI("Found partition %s, offset 0x%08x, size %s", fs_partition->label, fs_partition->address, bts);
+    // Монтирование
+    if (fs_impl.mount())
+        LOGI("Mounted");
+    else
+        LOGE("Mount failed!");
 }
 
 fs_file_t fs_open(const char *path)

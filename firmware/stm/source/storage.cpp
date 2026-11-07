@@ -5,6 +5,8 @@
 #include "system.h"
 #include "storage.h"
 
+#include <crc32.h>
+
 // Версия хранилища (увеличивать при смене 
 constexpr auto STORAGE_VERSION = 84374787;
 
@@ -97,21 +99,8 @@ static void storage_cs_update(void)
 {
     // Предвартиельный сброос
     storage_header.cs = 0;
-    
-    // Данные секции
-    const auto data = (uint8_t *)__sfb(STORAGE_SECTION);
-    
-    // Расчет
-    auto crc = UINT32_MAX;
-    for (size_t i = 0; i < STORAGE_SIZE; i++)
-    {
-        crc ^= data[i];
-        for (auto j = 0; j < 8; j++)
-            crc = (crc >> 1) ^ (0xEDB88320 & (uint32_t)(-(int32_t)(crc & 1)));
-    }
-
     // Обновление контрольной суммы
-    storage_header.cs = crc ^ UINT32_MAX;
+    storage_header.cs = crc32(__sfb(STORAGE_SECTION), STORAGE_SIZE, CRC32_INIT);
 }
 
 // Таймер отложенного обновления данных во Flash

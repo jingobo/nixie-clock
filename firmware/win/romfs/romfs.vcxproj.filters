@@ -15,12 +15,18 @@
     <ClCompile Include="source\main.cpp">
       <Filter>source</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\com\source\crc32.cpp">
+      <Filter>source\com</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\com\source\romfs.cpp">
       <Filter>source\com</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\com\source\common.h">
+      <Filter>source\com</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\com\source\crc32.h">
       <Filter>source\com</Filter>
     </ClInclude>
     <ClInclude Include="..\..\com\source\romfs.h">

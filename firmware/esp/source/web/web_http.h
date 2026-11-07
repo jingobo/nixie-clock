@@ -77,10 +77,10 @@ class web_http_handler_t : public web_slot_handler_t
         {
             // Метод
             char method[4];
-            // Запрашиваемый путь
-            char path[32];
             // Версия HTTP потокола
             char version[10];
+            // Запрашиваемый путь
+            char path[romfs_t::PATH_SIZE_MAX];
             // Значение заголовка нового протокола
             http_header_upgrade_t upgrade;
             // Значение заголовка соединения

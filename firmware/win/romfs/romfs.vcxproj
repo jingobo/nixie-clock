@@ -11,6 +11,9 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\com\source\crc32.cpp">
+      <ObjectFileName>$(IntDir)com_crc32.obj</ObjectFileName>
+    </ClCompile>
     <ClCompile Include="..\..\com\source\romfs.cpp" />
     <ClCompile Include="source\main.cpp" />
   </ItemGroup>
@@ -38,6 +41,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\com\source\common.h" />
+    <ClInclude Include="..\..\com\source\crc32.h" />
     <ClInclude Include="..\..\com\source\romfs.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

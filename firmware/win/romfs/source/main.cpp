@@ -16,6 +16,8 @@ static class : romfs_t::builder_t
     string basedir;
     // Выходной файл
     ofstream output;
+    // Признак сжатия
+    bool gzip = false;
     // Буфер для ввода/вывода
     char buffer[8 * 1024];
 
@@ -54,7 +56,7 @@ static class : romfs_t::builder_t
             out_error("Size too big!");
             return false;
         }
-        const auto size = (romfs_t::size_t)input.tellg();
+        auto size = (romfs_t::size_t)input.tellg();
         cout << "File size: " << size << endl;
         // Чтение файла целиком
         vector<char> raw(size);
@@ -70,33 +72,40 @@ static class : romfs_t::builder_t
         }
         // Закрытие исходжного файла
         input.close();
-        // Упаковка содержимого
-        z_stream zs;
-        memset(&zs, 0, sizeof(zs));
-        if (deflateInit2(&zs, Z_BEST_COMPRESSION, Z_DEFLATED, 31, 9, Z_DEFAULT_STRATEGY) != Z_OK)
+        // Записываемое содержимое
+        vector<uint8_t> pbuffer;
+        const void *data = raw.data();
+        if (gzip)
         {
-            out_error("Unable to init packer!");
-            return false;
+            // Упаковка содержимого
+            z_stream zs;
+            memset(&zs, 0, sizeof(zs));
+            if (deflateInit2(&zs, Z_BEST_COMPRESSION, Z_DEFLATED, 31, 9, Z_DEFAULT_STRATEGY) != Z_OK)
+            {
+                out_error("Unable to init packer!");
+                return false;
+            }
+            pbuffer.resize(deflateBound(&zs, size));
+            zs.avail_in = size;
+            zs.avail_out = pbuffer.size();
+            zs.next_in = (Bytef *)raw.data();
+            zs.next_out = (Bytef *)pbuffer.data();
+            const auto zr = deflate(&zs, Z_FINISH);
+            size = zs.total_out;
+            deflateEnd(&zs);
+            if (zr != Z_STREAM_END)
+            {
+                out_error("Unable to pack input!");
+                return false;
+            }
+            cout << "Packed size: " << size << endl;
+            data = pbuffer.data();
         }
-        vector<uint8_t> packed(deflateBound(&zs, size));
-        zs.avail_in = size;
-        zs.avail_out = packed.size();
-        zs.next_in = (Bytef *)raw.data();
-        zs.next_out = (Bytef *)packed.data();
-        const auto zr = deflate(&zs, Z_FINISH);
-        const romfs_t::size_t packed_size = zs.total_out;
-        deflateEnd(&zs);
-        if (zr != Z_STREAM_END)
-        {
-            out_error("Unable to pack input!");
-            return false;
-        }
-        cout << "Packed size: " << packed_size << endl;
         // Запись заголовка
-        if (!file_new(rel_path, packed_size))
+        if (!file_new(rel_path, size))
             return false;
-        // Запись упакованного содержимого
-        if (packed_size > 0 && !file_write(packed.data(), packed_size))
+        // Запись содержимого
+        if (size > 0 && !file_write(data, size))
             return false;
         // Завершение файла
         return file_finalize();
@@ -173,11 +182,14 @@ public:
     }
 
     // Обработка файлов в указанной директории
-    bool build(const char *rom_name)
+    bool build(const char *rom_name, bool compress)
     {
         // Проверка аргументов
         assert(rom_name != NULL);
         assert(strlen(rom_name) > 0);
+        // Сжатие
+        gzip = compress;
+        cout << "Compression: " << (gzip ? "gzip" : "none") << endl;
         // Получаем полный путь к обрабатываемой директории
         char *fp;
         if (GetFullPathName(rom_name, MAX_PATH, buffer, &fp) == NULL || fp == NULL)
@@ -213,10 +225,17 @@ int main(int argc, char *argv[])
     // Приветствие
     cout << "ROMFS packer. JingoBo (2018)" << endl;
     // Проверка аргументов
-    if (argc != 2)
+    auto index = 1;
+    auto gzip = false;
+    if (argc == 3 && !strcmp(argv[1], "-z"))
     {
-        builder.out_error("Specify input path");
+        gzip = true;
+        index = 2;
+    }
+    else if (argc != 2)
+    {
+        builder.out_error("Usage: romfs [-z] <directory>");
         return -2;
     }
-    return builder.build(argv[1]) ? 0 : -1;
+    return builder.build(argv[index], gzip) ? 0 : -1;
 }

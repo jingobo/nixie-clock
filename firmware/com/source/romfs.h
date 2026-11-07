@@ -1,6 +1,7 @@
 ﻿#ifndef __ROMFS_H
 #define __ROMFS_H
 
+#include "crc32.h"
 #include "common.h"
 
 // Класс простейшей файловой системы
@@ -14,7 +15,7 @@ struct romfs_t
         // Размер выравнивания данных
         ALIGN_DATA_SIZE = sizeof(size_t),
         // Максимальный размер пути файла включая терминальный символ
-        PATH_SIZE_MAX = ALIGN_DATA_SIZE * 16,
+        PATH_SIZE_MAX = ALIGN_DATA_SIZE * 6,
     };
 private:
     // Закрытый конструктор
@@ -24,28 +25,27 @@ private:
     // Массив для падов
     typedef uint8_t pads_t[ALIGN_DATA_SIZE];
 
-#ifndef NDEBUG
     // Проверка пути
     static bool check_path(const char *path);
-#endif
 
     // Заголовок файла
     struct header_t
     {
-        // Путь к файлу
-        char path[PATH_SIZE_MAX];
         // Размер
         size_t size;
+        // Путь к файлу
+        char path[PATH_SIZE_MAX] = { };
 
         // Конструктор по умолчанию
-        header_t(void) : size(0)
-        {
-			// Очистка строки
-			path[0] = '\0';
-        }
+        header_t(void)
+        { }
+
+        // Конструктор для терминального файла
+        header_t(size_t crc) : size(crc)
+        { }
 
         // Конструктор с указанием данных
-        header_t(const char *_path, size_t _size) : size(_size)
+        header_t(const char *_path, size_t _size) : header_t(_size)
         {
             assert(check_path(_path));
             strcpy(path, _path);
@@ -73,6 +73,8 @@ public:
     {
         // Временный заголовок
         header_t header;
+        // Признак монтирования
+        bool mounted = false;
     protected:
         // Низкоуровневое чтение по указанному смещению
         virtual bool read(void *dest, size_t size, size_t offset) = 0;
@@ -132,6 +134,9 @@ public:
             bool seek(size_t offset);
         };
 
+        // Монтирование образа
+        bool mount(void);
+
         // Открытие файла
         handle_t open(const char *path);
     };
@@ -140,7 +145,12 @@ public:
     class builder_t
     {
         // Хранит количество падов последнего записываемого файла
-        uint8_t pads;
+        uint8_t pads = 0;
+        // Контрольная сумма записанных данных
+        uint32_t crc = CRC32_INIT;
+
+        // Запись с обновлением контрольной суммы
+        bool write_crc(const void *source, size_t size);
     protected:
         // Низкоуровневая запись (добавление данных в конец)
         virtual bool write(const void *source, size_t size) = 0;
