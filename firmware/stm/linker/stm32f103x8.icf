@@ -1,11 +1,9 @@
 ﻿define symbol __iar_maximum_atexit_calls = 1;
-define symbol ROM_START = 0x08000000;
-define symbol RAM_START = 0x20000000;
 
 /* Адресуемая память, регионы ПЗУ, ОЗУ */
 define memory MEM with size = 4G;
-define region ROM_REGION = MEM:[from ROM_START size 64K ];
-define region RAM_REGION = MEM:[from RAM_START size 20K ];
+define region ROM_REGION = MEM:[from 0x08000000 size 64K ];
+define region RAM_REGION = MEM:[from 0x20000000 size 20K ];
 
 /* Блоки стэка и кучи */
 define block HEAP   with alignment = 8, size = 16 { };
@@ -17,11 +15,6 @@ define symbol STORAGE_SIZE = 1K;
 define symbol FLASH_PAGE_SIZE = 1K;
 
 /* Хранилище настроек */
-define section .storage_data
-{
-    /* Для сброса настроек при прошивке */
-    udata32 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF;
-};
 define block STORAGE_DEF
 { 
     ro section .storage_init 
@@ -32,13 +25,13 @@ define block STORAGE_RW with alignment = 8, size = STORAGE_SIZE
 };
 define block STORAGE_RO with alignment = FLASH_PAGE_SIZE, size = STORAGE_SIZE 
 { 
-    ro section .storage_data
+    ro section .storage_reset
 };
 
 /* Секции к удержанию */
 keep
 {
-    section .storage_data
+    block STORAGE_RO
 };
 
 /* Инициализация */
@@ -56,15 +49,18 @@ do not initialize
 };
 
 /* Размещение */
-place at address MEM:ROM_START 
+place at start of ROM_REGION
 { 
     ro section .intvec 
 };
-place in ROM_REGION 
+place in ROM_REGION
 { 
     ro, 
-    block STORAGE_RO,
     block STORAGE_DEF 
+};
+place at end of ROM_REGION
+{
+    block STORAGE_RO
 };
 place in RAM_REGION 
 { 

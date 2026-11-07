@@ -13,7 +13,7 @@ constexpr auto STORAGE_VERSION = 84374787;
 // Секция инициализации хранилища
 #define STORAGE_SECTION_DEF     ".storage_init"
 // Секция данных хранилища
-#define STORAGE_SECTION_DATA    ".storage_data"
+#define STORAGE_SECTION_DATA    "STORAGE_RO"
 
 // Обявление секций
 SECTION_DECL(STORAGE_SECTION)
