@@ -4,9 +4,13 @@ EXTRA_COMPONENT_DIRS = $(PROJECT_PATH)
 
 include $(IDF_PATH)/make/project.mk
 
-# Update RomFS 
+# Build RomFS
 .PHONY: romfs
 romfs:
 	npm run build-prod --prefix $(PROJECT_PATH)/meta/web
 	$(PROJECT_PATH)/../win/romfs/output/release/romfs.exe -z $(PROJECT_PATH)/meta/web/dist
+
+# Flash App and RomFS
+.PHONY: burn
+burn: flash romfs
 	$(ESPTOOLPY_WRITE_FLASH) 0x200000 $(PROJECT_PATH)/meta/web/dist.rom
