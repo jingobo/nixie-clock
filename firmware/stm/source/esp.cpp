@@ -16,7 +16,7 @@
 // Время ожидания после смены состояния выводов ESP8266
 #define ESP_PIN_SWUTCH_US       XK(50)
 // Время ожидания инициализации чипа ESP8266
-#define ESP_START_TIME_US       XK(500)
+#define ESP_START_TIME_US       XK(1000)
 
 // Предварительное объявление
 static void esp_reset_do(void);
