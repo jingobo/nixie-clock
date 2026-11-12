@@ -1,6 +1,7 @@
 ﻿#include <sha1.h>
 #include <base64.h>
 #include <system.h>
+#include <dfu.h>
 #include "web_http.h"
 
 // Отчищает строку
@@ -28,7 +29,9 @@ static const char WEB_HTTP_SYM_SPACE = ' ';
 static const char WEB_HTTP_STR_CRLF[] = WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_ROOT[] = "/";
 static const char WEB_HTTP_STR_INDEX[] = "index.html";
+static const char WEB_HTTP_STR_DFU[] = "/dfu";
 static const char WEB_HTTP_STR_METHOD_GET[] = "GET";
+static const char WEB_HTTP_STR_METHOD_POST[] = "POST";
 static const char WEB_HTTP_STR_PROTO_VERSION_0[] = "HTTP/1.0";
 static const char WEB_HTTP_STR_PROTO_VERSION_1[] = "HTTP/1.1";
 static const char WEB_HTTP_STR_CONTENT_LENGTH[] = "Content-Length: ";
@@ -43,9 +46,13 @@ static const char WEB_HTTP_STR_STATUS_OK[] = " 200 OK" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_BAD_REQUEST[] = " 400 Bad Request" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_NOT_FOUND[] = " 404 Not Found" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_METHOD_NOT_ALLOWED[] = " 405 Method Not Allowed" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_STATUS_CONFLICT[] = " 409 Conflict" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_STATUS_LENGTH_REQUIRED[] = " 411 Length Required" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_STATUS_PAYLOAD_TOO_LARGE[] = " 413 Payload Too Large" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_URI_TOO_LONG[] = " 414 URI Too Long" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_IM_A_TEAPOT[] = " 418 I’m a teapot" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_UPGRADE_REQUIRED[] = " 426 Upgrade Required" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_STATUS_INTERNAL_SERVER_ERROR[] = " 500 Internal Server Error" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_SWITCHING_PROTOCOLS[] = " 101 Switching Protocols" WEB_HTTP_CRLF;
 
 // --- Строки расширения файлов --- //
@@ -81,6 +88,7 @@ static const char WEB_HTTP_STR_HEADER_UPGRADE[] = "upgrade";
 static const char WEB_HTTP_STR_HEADER_UPGRADE_WEBSOCKET[] = "websocket";
 static const char WEB_HTTP_STR_HEADER_WEBSOCKET_VERSION_LOWER[] = "sec-websocket-version";
 static const char WEB_HTTP_STR_HEADER_WEBSOCKET_KEY[] = "sec-websocket-key";
+static const char WEB_HTTP_STR_HEADER_CONTENT_LENGTH[] = "content-length";
 static const char WEB_HTTP_STR_HEADER_WEBSOCKET_VERSION_NORAML[] = "Sec-WebSocket-Version: ";
 static const char WEB_HTTP_STR_HEADER_WEBSOCKET_ACCEPT[] = "Sec-WebSocket-Accept: ";
 static const char WEB_HTTP_STR_HEADER_FINAL_DEFAULT[] =
@@ -95,14 +103,18 @@ static const char WEB_HTTP_STR_HEADER_FINAL_UPGRADE[] =
 // Используемые HTTP статусы
 const web_http_handler_t::http_status_text_t web_http_handler_t::HTTP_STATUSES[] =
 {
-    { HTTP_STATUS_OK,                   WEB_HTTP_STR_STATUS_OK },
-    { HTTP_STATUS_BAD_REQUEST,          WEB_HTTP_STR_STATUS_BAD_REQUEST },
-    { HTTP_STATUS_NOT_FOUND,            WEB_HTTP_STR_STATUS_NOT_FOUND },
-    { HTTP_STATUS_METHOD_NOT_ALLOWED,   WEB_HTTP_STR_STATUS_METHOD_NOT_ALLOWED },
-    { HTTP_STATUS_URI_TOO_LONG,         WEB_HTTP_STR_STATUS_URI_TOO_LONG },
-    { HTTP_STATUS_IM_A_TEAPOT,          WEB_HTTP_STR_STATUS_IM_A_TEAPOT },
-    { HTTP_STATUS_UPGRADE_REQUIRED,     WEB_HTTP_STR_STATUS_UPGRADE_REQUIRED },
-    { HTTP_STATUS_SWITCHING_PROTOCOLS,  WEB_HTTP_STR_STATUS_SWITCHING_PROTOCOLS },
+    { HTTP_STATUS_OK,                       WEB_HTTP_STR_STATUS_OK },
+    { HTTP_STATUS_BAD_REQUEST,              WEB_HTTP_STR_STATUS_BAD_REQUEST },
+    { HTTP_STATUS_NOT_FOUND,                WEB_HTTP_STR_STATUS_NOT_FOUND },
+    { HTTP_STATUS_METHOD_NOT_ALLOWED,       WEB_HTTP_STR_STATUS_METHOD_NOT_ALLOWED },
+    { HTTP_STATUS_CONFLICT,                 WEB_HTTP_STR_STATUS_CONFLICT },
+    { HTTP_STATUS_LENGTH_REQUIRED,          WEB_HTTP_STR_STATUS_LENGTH_REQUIRED },
+    { HTTP_STATUS_PAYLOAD_TOO_LARGE,        WEB_HTTP_STR_STATUS_PAYLOAD_TOO_LARGE },
+    { HTTP_STATUS_URI_TOO_LONG,             WEB_HTTP_STR_STATUS_URI_TOO_LONG },
+    { HTTP_STATUS_IM_A_TEAPOT,              WEB_HTTP_STR_STATUS_IM_A_TEAPOT },
+    { HTTP_STATUS_UPGRADE_REQUIRED,         WEB_HTTP_STR_STATUS_UPGRADE_REQUIRED },
+    { HTTP_STATUS_INTERNAL_SERVER_ERROR,    WEB_HTTP_STR_STATUS_INTERNAL_SERVER_ERROR },
+    { HTTP_STATUS_SWITCHING_PROTOCOLS,      WEB_HTTP_STR_STATUS_SWITCHING_PROTOCOLS },
 };
 
 // Поддерживаемые типы файлов
@@ -152,6 +164,26 @@ bool web_http_handler_t::str_cat(char *dest, char c, size_t n)
     return false;
 }
 
+bool web_http_handler_t::str_to_u32(const char *s, uint32_t &value)
+{
+    // Пустая строка не допускается
+    if (*s == WEB_HTTP_SYM_ZERO)
+        return false;
+    value = 0;
+    for (; *s != WEB_HTTP_SYM_ZERO; s++)
+    {
+        // Только цифры
+        if (*s < '0' || *s > '9')
+            return false;
+        const uint32_t digit = *s - '0';
+        // Переполнение
+        if (value > (UINT32_MAX - digit) / 10)
+            return false;
+        value = value * 10 + digit;
+    }
+    return true;
+}
+
 // Перевод символов строки в нижний регитстр
 char * web_http_handler_t::str_lower(char *s)
 {
@@ -186,6 +218,8 @@ void web_http_handler_t::request_t::clear(void)
     WEB_HTTP_STR_CLR(headers.path);
     WEB_HTTP_STR_CLR(headers.method);
     WEB_HTTP_STR_CLR(headers.version);
+    headers.length = 0;
+    headers.mtype = HTTP_METHOD_GET;
     headers.websocket.version = 0;
     headers.upgrade = HTTP_HEADER_UPGRADE_UNKNOWN;
     headers.connection = HTTP_HEADER_CONNECTION_UNKNOWN;
@@ -202,7 +236,11 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
             case STATE_METHOD:
                 if (c == WEB_HTTP_SYM_SPACE)
                 {
-                    if (strcmp(headers.method, WEB_HTTP_STR_METHOD_GET))
+                    if (!strcmp(headers.method, WEB_HTTP_STR_METHOD_GET))
+                        headers.mtype = HTTP_METHOD_GET;
+                    else if (!strcmp(headers.method, WEB_HTTP_STR_METHOD_POST))
+                        headers.mtype = HTTP_METHOD_POST;
+                    else
                         return HTTP_STATUS_METHOD_NOT_ALLOWED;
                     state = STATE_PATH;
                 }
@@ -227,7 +265,7 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                     if (strcmp(headers.version, WEB_HTTP_STR_PROTO_VERSION_1) &&
                         strcmp(headers.version, WEB_HTTP_STR_PROTO_VERSION_0))
                         return HTTP_STATUS_BAD_REQUEST;
-                    end_detect = 1;
+                    end_offset = 1;
                     state = STATE_END_LF;
                 }
                 else if (str_cat(headers.version, c, WEB_HTTP_STR_MAX(headers.version)))
@@ -244,7 +282,7 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                     state = STATE_END_LF;
                     break;
                 }
-                end_detect++;
+                end_offset++;
                 // Пробел не интересует
                 if (c == WEB_HTTP_SYM_SPACE)
                     break;
@@ -303,6 +341,11 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                             return HTTP_STATUS_BAD_REQUEST;
                         strcpy(headers.websocket.key, headers.temp.value);
                     }
+                    else if (!strcmp(headers.temp.name, WEB_HTTP_STR_HEADER_CONTENT_LENGTH))
+                    {
+                        if (!str_to_u32(headers.temp.value, headers.length))
+                            return HTTP_STATUS_BAD_REQUEST;
+                    }
                     // Остальное не интересует, переход к переводу строки
                     state = STATE_END_LF;
                     break;
@@ -320,17 +363,21 @@ web_http_handler_t::http_status_t web_http_handler_t::request_t::process(const w
                 if (c == WEB_HTTP_SYM_CR)
                     state = STATE_END_LF;
                 else
-                    end_detect++;
+                    end_offset++;
                 break;
             case STATE_END_LF:
                 if (c != WEB_HTTP_SYM_LF)
                     return HTTP_STATUS_BAD_REQUEST;
-                if (!end_detect)
+                if (end_offset <= 0)
+                {
+                    // Далее может идти тело запроса
+                    end_offset = offset + 1;
                     return HTTP_STATUS_OK;
+                }
                 // Переход к значению заголовка
                 WEB_HTTP_STR_CLR(headers.temp.name);
                 state = STATE_END_HN;
-                end_detect = 0;
+                end_offset = 0;
                 break;
         }
     }
@@ -341,7 +388,7 @@ void web_http_handler_t::response_t::clear(void)
 {
     total = 0;
     mime = NULL;
-    file = fs_file_t();
+    file = os_file_t();
     state = STATE_INITIAL;
     header.dynamic.name = NULL;
     header.dynamic.value = NULL;
@@ -465,13 +512,15 @@ void web_http_handler_t::clear(void)
 {
     request.clear();
     response.clear();
-    responsing = false;
+    stage = STAGE_REQUEST;
 }
 
 void web_http_handler_t::free(web_slot_free_reason_t reason)
 {
     // Базовый ментод
     web_slot_handler_t::free(reason);
+    // Прерывание загрузки образа
+    dfu_abort(this);
     // Закрытие файла
     response.file.close();
     // Отчистка полей
@@ -480,6 +529,47 @@ void web_http_handler_t::free(web_slot_free_reason_t reason)
 
 void web_http_handler_t::process(web_slot_buffer_t buffer)
 {
+    switch (request.headers.mtype)
+    {
+        case HTTP_METHOD_GET:
+            // Обработка ниже
+            break;
+
+        case HTTP_METHOD_POST:
+            // Загрузка образа
+            socket->log("Post %s", request.headers.path);
+            // Поддерживается только загрузка образа
+            if (strcmp(request.headers.path, WEB_HTTP_STR_DFU))
+            {
+                response.status = HTTP_STATUS_NOT_FOUND;
+                return;
+            }
+            // Начало загрузки
+            switch (dfu_begin(this, request.headers.length))
+            {
+                case DFU_RESULT_OK:
+                    break;
+                case DFU_RESULT_BUSY:
+                    response.status = HTTP_STATUS_CONFLICT;
+                    return;
+                case DFU_RESULT_INVALID:
+                    response.status = HTTP_STATUS_LENGTH_REQUIRED;
+                    return;
+                case DFU_RESULT_TOO_BIG:
+                    response.status = HTTP_STATUS_PAYLOAD_TOO_LARGE;
+                    return;
+                default:
+                    response.status = HTTP_STATUS_INTERNAL_SERVER_ERROR;
+                    return;
+            }
+            // Переход к приёму тела
+            stage = STAGE_BODY;
+            return;
+
+        default:
+            assert(false);
+    }
+
     // Проверяем на WebSocket
     if (request.headers.connection == HTTP_HEADER_CONNECTION_UPGRADE)
     {
@@ -555,62 +645,125 @@ void web_http_handler_t::process(web_slot_buffer_t buffer)
 
 void web_http_handler_t::execute(web_slot_buffer_t buffer)
 {
-    // Чтение
-    auto size = socket->read(buffer);
-    // Если соединение закрыто
-    if (size < 0)
-        return;
-    // Стадия запроса
-    if (!responsing)
+    // Размер знаковый и беззнаковый
+    union
     {
-        if (size == 0)
-            // Ничего не получено
-            return;
-        // Обработка заголовков запроса
-        response.status = request.process(buffer, (size_t)size);
-        if (response.status == HTTP_STATUS_NA)
-            // Не весь запрос получен
-            return;
-        // Обработка запроса
-        responsing = true;
-        // Если нет ошибки
-        if (response.status == HTTP_STATUS_OK)
-            process(buffer);
-    }
-    // Стадия отправки ответа
-    size = response.process(buffer);
-    if (size <= 0)
+        int32_t size;
+        size_t usize;
+    };
+
+    for (;;)
     {
-        // Передача рукопожатия WebSocket завершена
-        if (response.status == HTTP_STATUS_SWITCHING_PROTOCOLS)
+        switch (stage)
         {
-            do
+            // Стадия приёма запроса
+            case STAGE_REQUEST:
             {
-                // Есть ли аллокатор
-                if (ws == NULL)
-                    break;
-                // Выделение слота
-                auto ws_slot = ws->allocate(*socket);
-                // Переход на новый обработчик
-                if (ws_slot != NULL)
+                // Приём данных
+                size = socket->read(buffer);
+                if (size <= 0)
+                    return;
+
+                // Обработка заголовков запроса
+                response.status = request.process(buffer, usize);
+                if (response.status == HTTP_STATUS_NA)
+                    // Не весь запрос получен
+                    return;
+                // Обработка запроса
+                stage = STAGE_RESPONSE;
+                // Если нет ошибки
+                if (response.status == HTTP_STATUS_OK)
+                    process(buffer);
+                break;
+            }
+
+            // Стадия приёма данных
+            case STAGE_BODY:
                 {
-                    socket->handler_change(ws_slot, WEB_SLOT_FREE_REASON_MIGRATION);
+                    // Входящие данные
+                    const uint8_t *data = buffer;
+                    // Если есть часть остатоных данных
+                    if (request.end_offset > 0)
+                    {
+                        // Обработка остаточных данных
+                        data += request.end_offset;
+                        usize -= request.end_offset;
+                        request.end_offset = 0;
+                    }
+                    else
+                    {
+                        // Приём новых данных
+                        size = socket->read(buffer);
+                        if (size <= 0)
+                            return;
+                    }
+
+                    // Остаток байт к приёму
+                    auto &remain = request.headers.length;
+
+                    // Данные сверх заявленной длинны отбрасываются
+                    if (usize > remain)
+                        usize = remain;
+                    if (usize > 0 && !dfu_write(this, data, usize))
+                    {
+                        response.status = HTTP_STATUS_INTERNAL_SERVER_ERROR;
+                        stage = STAGE_RESPONSE;
+                        break;
+                    }
+                    remain -= usize;
+                    if (remain > 0)
+                        break;
+
+                    // Всё принято - проверка образа
+                    const auto success = dfu_end(this);
+                    response.status = success ?
+                        HTTP_STATUS_OK :
+                        HTTP_STATUS_BAD_REQUEST;
+                    socket->log("DFU image %s", success ? "accepted" : "rejected");
+                    stage = STAGE_RESPONSE;
+                }
+                break;
+
+            // Стадия отправки ответа
+            case STAGE_RESPONSE:
+                usize = response.process(buffer);
+                if (usize <= 0)
+                {
+                    // Передача рукопожатия WebSocket завершена
+                    if (response.status == HTTP_STATUS_SWITCHING_PROTOCOLS)
+                    {
+                        for (;;)
+                        {
+                            // Есть ли аллокатор
+                            if (ws == NULL)
+                                break;
+                            // Выделение слота
+                            auto ws_slot = ws->allocate(*socket);
+                            // Переход на новый обработчик
+                            if (ws_slot != NULL)
+                            {
+                                socket->handler_change(ws_slot, WEB_SLOT_FREE_REASON_MIGRATION);
+                                return;
+                            }
+                            break;
+                        }
+                        socket->log("No free WebSocket slots!");
+                    }
+                    // Больше отправлять не нужно
+                    socket->free(WEB_SLOT_FREE_REASON_OUTSIDE);
                     return;
                 }
-            } while (false);
-            socket->log("No free WebSocket slots!");
+                // Передача
+                size = socket->write(buffer, size);
+                // Уведомление о количестве переданных байт
+                if (size > 0)
+                    response.process_feedback(usize);
+                return;
+
+            default:
+                assert(false);
         }
-        // Больше отправлять не нужно
-        socket->free(WEB_SLOT_FREE_REASON_OUTSIDE);
-        return;
     }
-    // Передача
-    size = socket->write(buffer, size);
-    // Если соединение закрыто или ничего не передали
-    if (size <= 0)
-        return;
-    // Уведомление о количестве переданных байт
-    response.process_feedback((size_t)size);
 }
 
 bool web_http_handler_t::allocate(web_slot_socket_t &socket)

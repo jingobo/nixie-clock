@@ -1,5 +1,6 @@
 ﻿#include "os.h"
 #include "log.h"
+#include "tool.h"
 
 LOG_TAG_DECL("OS");
 
@@ -201,3 +202,37 @@ os_tick_t os_tick_get(void)
 {
     return (os_tick_t)xTaskGetTickCount();
 }
+
+void os_fs_t::init(uint8_t id)
+{
+    // Поиск раздела по типу
+    auto prt_iterator = esp_partition_find((esp_partition_type_t)0x40, (esp_partition_subtype_t)id, NULL);
+    if (prt_iterator == NULL)
+    {
+        LOGE("Unable to find partition %d!", id);
+        return;
+    }
+
+    // Получение указателя на раздел
+    part = esp_partition_get(prt_iterator);
+    assert(part != NULL);
+
+    // Вывод информации о разделе
+    tool_bts_buffer_t bts;
+    tool_byte_to_string(part->size, bts);
+    LOGI("Found partition %s, offset 0x%08x, size %s", part->label, part->address, bts);
+}
+
+bool os_fs_t::read(void *dest, size_t size, size_t offset)
+{
+    // Только в пределах раздела
+    assert(ready());
+    if (offset > part->size || size > part->size - offset)
+        return false;
+
+    sync.enter();
+        auto result = esp_partition_read(part, offset, dest, size) == ESP_OK;
+    sync.leave();
+    return result;
+}
+

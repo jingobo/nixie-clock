@@ -1,6 +1,7 @@
 ﻿#include "io.h"
 #include "os.h"
 #include "fs.h"
+#include "dfu.h"
 #include "log.h"
 #include "stm.h"
 #include "core.h"
@@ -188,6 +189,7 @@ extern "C" void app_main(void)
     // Инициализация модулей
     io_init();
     fs_init();
+    dfu_init();
     wifi_init();
     ntime_init();
     httpd_init();

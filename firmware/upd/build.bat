@@ -45,6 +45,5 @@ exit /b 0
 :fail
 if exist "%OUT_DIR%" rd /s /q "%OUT_DIR%"
 echo === Failed! ===
-call :elapsed
 pause
 exit /b 1

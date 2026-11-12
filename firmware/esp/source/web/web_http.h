@@ -23,12 +23,27 @@ class web_http_handler_t : public web_slot_handler_t
         HTTP_STATUS_NOT_FOUND = 404,
         // Метод не поддержкивается
         HTTP_STATUS_METHOD_NOT_ALLOWED = 405,
+        // Конфликт (ресурс занят)
+        HTTP_STATUS_CONFLICT = 409,
+        // Необходим заголовок длинны содержимого
+        HTTP_STATUS_LENGTH_REQUIRED = 411,
+        // Содержимое слишком большое
+        HTTP_STATUS_PAYLOAD_TOO_LARGE = 413,
         // Запрашиваемый путь слишком длинный
         HTTP_STATUS_URI_TOO_LONG = 414,
         // Я чайник
         HTTP_STATUS_IM_A_TEAPOT = 418,
         // Необходимость обновить протокол
         HTTP_STATUS_UPGRADE_REQUIRED = 426,
+        // Внутренняя ошибка
+        HTTP_STATUS_INTERNAL_SERVER_ERROR = 500,
+    };
+
+    // Поддерживаемые методы
+    enum http_method_t
+    {
+        HTTP_METHOD_GET,
+        HTTP_METHOD_POST,
     };
 
     // Возможные значения типа соединения в заголовках
@@ -51,8 +66,16 @@ class web_http_handler_t : public web_slot_handler_t
         HTTP_HEADER_UPGRADE_WEBSOCKET,
     };
 
-    // Флаг, указывающий, что происходит ответа
-    bool responsing;
+    // Стадия обработки
+    enum stage_t
+    {
+        // Приём запроса
+        STAGE_REQUEST,
+        // Приём тела
+        STAGE_BODY,
+        // Передача ответа
+        STAGE_RESPONSE,
+    } stage;
     // Аллокатор WebSocket
     web_slot_handler_allocator_t *ws;
     // Данные запроса
@@ -69,14 +92,16 @@ class web_http_handler_t : public web_slot_handler_t
             STATE_END_HN,
             STATE_END_HV,
         } state;
-        // Детектер конца запроса
-        size_t end_detect;
     public:
         // Получаенные данных заголовков
         struct
         {
             // Метод
-            char method[4];
+            char method[5];
+            // Тип метода
+            http_method_t mtype;
+            // Длинна содержимого
+            uint32_t length;
             // Версия HTTP потокола
             char version[10];
             // Запрашиваемый путь
@@ -102,6 +127,9 @@ class web_http_handler_t : public web_slot_handler_t
                 char value[32];
             } temp;
         } headers;
+
+        // Смещение конца запроса
+        size_t end_offset;
 
         // Сброс полей
         void clear(void);
@@ -149,7 +177,7 @@ class web_http_handler_t : public web_slot_handler_t
         // Текущий статус
         http_status_t status;
         // Передаваемый файл
-        fs_file_t file;
+        os_file_t file;
         // MIME тип открытого файла
         const char *mime;
         // Добавочные заголовки
@@ -218,6 +246,9 @@ class web_http_handler_t : public web_slot_handler_t
         
     // Конкатезация символа с проверкой переполнения, результат инверсный
     static bool str_cat(char *dest, char c, size_t n);
+
+    // Разбор десятичного числа без знака с проверкой переполнения
+    static bool str_to_u32(const char *s, uint32_t &value);
 protected:
     // Освобождение обработчика
     virtual void free(web_slot_free_reason_t reason) override final;

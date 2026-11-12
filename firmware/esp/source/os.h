@@ -2,6 +2,8 @@
 #define __OS_H
 
 #include "system.h"
+#include <romfs.h>
+#include <esp_partition.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/queue.h>
@@ -153,5 +155,38 @@ public:
 
 // Получает текущее количество тиков с момента запуска
 os_tick_t os_tick_get(void);
+
+// Дескрипатор файла
+typedef romfs_t::reader_t::handle_t os_file_t;
+
+// Реализация читальщика файловой системы
+class os_fs_t final : public romfs_t::reader_t
+{
+    // Мютекс синхронизации
+    os_mutex_t sync;
+protected:
+    // Низкоуровневое чтение по указанному смещению
+    virtual bool read(void *dest, size_t size, size_t offset) override;
+
+public:
+    // Указатель на системный раздел
+    const esp_partition_t *part = NULL;
+
+    // Производит инициализацию раздела
+    void init(uint8_t id);
+
+    // Получает признак готовности раздела
+    bool ready() const
+    {
+        return part != NULL;
+    }
+
+    // Монтирование раздела
+    bool mount(void)
+    {
+        return ready() &&
+               reader_t::mount();
+    }
+};
 
 #endif // __OS_H
