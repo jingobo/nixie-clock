@@ -23,6 +23,14 @@ module.exports =
     devServer: {
         port: 5000,
         open: true,
+        // Загрузка образа на устройство
+        proxy: {
+            "/dfu": {
+                // Заглушка
+                target: "http://localhost",
+                router: req => "http://" + req.headers["x-device-host"],
+            },
+        },
     },
     entry: path.resolve(__dirname, "src", "js", "main.js"),
     output: {

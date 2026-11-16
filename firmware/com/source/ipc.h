@@ -92,6 +92,9 @@ enum ipc_opcode_t : uint8_t
         // Передача списка хостов SNTP
         IPC_OPCODE_ESP_TIME_HOSTLIST_SET,
 
+        // Запрос состояния обновления
+        IPC_OPCODE_ESP_DFU_STATE_GET,
+
     // Не команда, определяет лимит количества команд
     IPC_OPCODE_LIMIT = 32,
 };

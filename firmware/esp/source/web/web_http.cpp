@@ -712,7 +712,7 @@ void web_http_handler_t::execute(web_slot_buffer_t buffer)
                     }
                     remain -= usize;
                     if (remain > 0)
-                        break;
+                        return;
 
                     // Всё принято - проверка образа
                     const auto success = dfu_end(this);

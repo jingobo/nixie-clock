@@ -15,6 +15,13 @@ const app =
     debug: window.location.hostname == 'localhost',
 };
 
+// Адрес устройства
+app.host = app.debug ?
+    // Отладочный адрес
+    "192.168.88.2" :
+    // Реальный адрес
+    window.location.hostname;
+
 // Коды команд
 app.opcode =
 {
@@ -87,6 +94,9 @@ app.opcode =
     ESP_TIME_SYNC: 29,
     // Передача списка хостов SNTP
     ESP_TIME_HOSTLIST_SET: 30,
+
+    // Запрос состояния обновления
+    ESP_DFU_STATE_GET: 31,
 };
 
 // Оверлей
@@ -357,6 +367,22 @@ app.dom = new function ()
             {
                 holder: "#disp-cnet-holder",
                 enable: "#disp-cnet-enable",
+            },
+        },
+
+        upd:
+        {
+            file: "#upd-file",
+            label: "#upd-file + label",
+            start: "#upd-start",
+            steps: "#upd-steps",
+
+            step:
+            {
+                file: "#upd-step-file .progress-bar",
+                romfs: "#upd-step-romfs .progress-bar",
+                esp: "#upd-step-esp .progress-bar",
+                stm: "#upd-step-stm .progress-bar",
             },
         },
     };
@@ -2659,6 +2685,204 @@ app.page =
         // Получает, готова ли страница к отображению
         this.ready = () => loadCounter.ready;
     },
+
+    // Страница обновления
+    update: new function ()
+    {
+        // Классы состояний полосы прогресса
+        const classError = "bg-danger";
+        const classSuccess = "bg-success";
+        const classActive = "progress-bar-striped progress-bar-animated";
+
+        // Установка значения этапа
+        const progress = (bar, value) =>
+        {
+            // Минимальное значение процента
+            const minPrecent = 0;
+            // Максимальное значение процента
+            const maxPrecent = 100;
+
+            let precent = maxPrecent;
+            if (typeof value != "number")
+                // Значение интерпретируется как текст
+                bar.text(value !== undefined ? value : "");
+            else
+            {
+                // Значение как процент
+                precent = Math.max(minPrecent, Math.min(maxPrecent, Math.floor(value)));
+                bar.text(precent > minPrecent ? precent + "%" : "");
+            }
+
+            // Установка ширины
+            bar.css("width", precent + "%");
+        };
+
+        // Установка состояния этапа
+        const state = (bar, cls) =>
+        {
+            bar.removeClass(classActive + " " + classSuccess + " " + classError);
+            if (cls)
+                bar.addClass(cls);
+        };
+
+        // Блокировка элементов управления на время обновления
+        const controlsLock = (state) =>
+        {
+            app.dom.upd.file.disabled(state);
+            app.dom.upd.start.disabled(state);
+            app.dom.upd.start.spinner(state);
+        };
+
+        // Производит обновление статуса загрузки
+        const update = (stage, precent) =>
+        {
+            const file = app.dom.upd.step.file;
+
+            // Отображение состояния
+            switch (stage)
+            {
+                case 1:
+                    progress(file, precent);
+                    return;
+
+                case 2:
+                    state(file, classActive);
+                    progress(file, "Проверка...");
+                    return;
+            }
+
+            // Этапы записи по порядку 
+            const stageBars = 
+            [
+                "romfs", 
+                "esp", 
+                "stm"
+            ];
+            const index = stage - stageBars.length;
+            if (index < 0 || index >= stageBars.length)
+                // Простой и итоговые состояния определяет ответ на загрузку
+                return;
+
+            state(file, classSuccess);
+            progress(file);
+            stageBars.forEach((name, i) =>
+            {
+                const bar = app.dom.upd.step[name];
+                if (i < index)
+                {
+                    state(bar, classSuccess);
+                    progress(bar);
+                }
+                else if (i == index)
+                    progress(bar, precent);
+            });
+        };
+                
+        // Номер текущего сеанса опроса
+        let pollToken = 0;
+
+        // Опрос состояния устройства
+        const poll = async (token) =>
+        {
+            for (;;)
+            {
+                // Запрос
+                const data = await app.session.transmit(new Packet(app.opcode.ESP_DFU_STATE_GET, "запрос состояния обновления"));
+                if (token != pollToken)
+                    break;
+
+                if (data != null)
+                {
+                    const stage = data.uint8();
+                    const precent = data.uint8();
+                    update(stage, precent);
+                }
+
+                // Задержка
+                await new Promise(resolve => setTimeout(resolve, 250));
+            }
+        };
+
+        // Завершение загрузки файла
+        const uploadFinish = (status) =>
+        {
+            const file = app.dom.upd.step.file;
+            // Остановка опроса
+            pollToken++;
+            controlsLock(false);
+            if (status == 200)
+            {
+                state(file, classSuccess);
+                progress(file, "Успешно");
+                return;
+            }
+            state(file, classError);
+            progress(file, "Ошибка");
+            
+            // Тексты ошибок по HTTP статусу
+            const ERRORS =
+            {
+                0: "Нет связи с устройством!",
+                400: "Файл обновления поврежден или не подходит!",
+                409: "Обновление уже выполняется!",
+                411: "Не удалось определить размер файла!",
+                413: "Файл обновления слишком большой!",
+                500: "Ошибка записи во Flash память!",
+            };
+            app.popup.show(ERRORS[status] || "Ошибка обновления #" + status);
+        };
+
+        // Инициализация страницы
+        this.init = () =>
+        {
+            // Имя выбранного файла в поле ввода
+            const labelDefault = app.dom.upd.label.text();
+            app.dom.upd.file.change(() =>
+            {
+                const file = app.dom.upd.file[0].files[0];
+                app.dom.upd.label.text(file ? file.name : labelDefault);
+            });
+
+            // Запуск обновления
+            app.dom.upd.start.spinner(false);
+            app.dom.upd.start.click(() =>
+            {
+                const file = app.dom.upd.file[0].files[0];
+                if (!file)
+                {
+                    app.popup.show("Файл обновления не выбран!");
+                    return;
+                }
+
+                // Сброс всех этапов
+                for (const name in app.dom.upd.step)
+                {
+                    const bar = app.dom.upd.step[name];
+                    state(bar);
+                    progress(bar, 0);
+                }
+                app.dom.upd.steps.visible(true);
+                controlsLock(true);
+
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", "/dfu");
+                // В отладке запрос проксирует dev-сервер
+                if (app.debug)
+                    xhr.setRequestHeader("X-Device-Host", app.host);
+                // Ответ устройства
+                xhr.onload = () => uploadFinish(xhr.status);
+                // Сетевая ошибка
+                xhr.onerror = () => uploadFinish(0);
+                xhr.send(file);
+
+                // Опрос состояния процесса
+                poll(++pollToken);
+            });
+        };
+
+        // Страница не требует данных с устройства
+        this.ready = () => true;
+    },
 };
 
 // Страницы
@@ -2670,6 +2894,7 @@ app.pages = new function ()
         app.page.time,
         app.page.wifi,
         app.page.display,
+        app.page.update,
     ];
         
     // Инициализация страниц
@@ -2990,13 +3215,7 @@ app.session = new function ()
         // Инициализация WS
         try
         {
-            const wsHost = app.debug ?
-                // Отладочный адрес
-                "192.168.88.2" :
-                // Реальный адрес
-                window.location.hostname;
-            
-            ws = new WebSocket("ws://" + wsHost);
+            ws = new WebSocket("ws://" + app.host);
         }
         catch
         {
