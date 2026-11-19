@@ -1,41 +1,46 @@
-﻿// Этап обновления
+﻿// Перечисление этапов обновления
 enum dfu_stage_t : uint8_t
 {
-    // Простой
-    DFU_STAGE_IDLE = 0,
     // Загрузка файла
-    DFU_STAGE_UPLOAD,
-    // Проверка образа
-    DFU_STAGE_VERIFY,
+    DFU_STAGE_UPLOAD = 0,
     // Запись образа ROMFS
     DFU_STAGE_ROMFS,
     // Запись прошивки ESP
     DFU_STAGE_ESP,
     // Запись прошивки STM
     DFU_STAGE_STM,
-    // Завершено успешно
-    DFU_STAGE_DONE,
-    // Завершено с ошибкой
-    DFU_STAGE_ERROR,
 };
+
+// Количество этапов обновления
+constexpr const uint8_t DFU_STAGE_COUNT = 4;
+
+// Значение шага при простое (минимальный процент)
+constexpr const uint8_t DFU_STEP_IDLE = 0;
+// Значение шага при завершении (максимальный процент)
+constexpr const uint8_t DFU_STEP_READY = 100;
+// Значение шага при дополнительной проверке
+constexpr const uint8_t DFU_STEP_VERIFY = DFU_STEP_READY + 1;
+// Значение шага при отрицательном результате
+constexpr const uint8_t DFU_STEP_FAILED = DFU_STEP_VERIFY + 1;
+// Значение шага при положительном результате
+constexpr const uint8_t DFU_STEP_SUCCESS = DFU_STEP_FAILED + 1;
 
 // Структура состояния обновления
 struct dfu_state_t
 {
-    // Текущий этап
-    dfu_stage_t stage;
-    // Прогресс текущего этапа
-    uint8_t progress;
-
-    // Конструктор по умолчанию
-    dfu_state_t(void) : stage(DFU_STAGE_IDLE), progress(0)
-    { }
+    // Признак активности процесса
+    bool active;
+    // Значения шагов по этапам
+    uint8_t step[DFU_STAGE_COUNT];
 
     // Провера полей
     bool check(void) const
     {
-        return stage <= DFU_STAGE_ERROR && 
-               progress <= 100;
+        for (auto i = 0; i < DFU_STAGE_COUNT; i++)
+            if (step[i] > DFU_STEP_SUCCESS)
+                return false;
+
+        return ipc_bool_check(active);
     }
 };
 

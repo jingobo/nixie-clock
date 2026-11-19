@@ -2689,40 +2689,50 @@ app.page =
     // Страница обновления
     update: new function ()
     {
-        // Классы состояний полосы прогресса
-        const classError = "bg-danger";
-        const classSuccess = "bg-success";
-        const classActive = "progress-bar-striped progress-bar-animated";
-
-        // Установка значения этапа
-        const progress = (bar, value) =>
+        // Обновляет состояние полосы
+        const updateBar = (bar, value = 0) =>
         {
-            // Минимальное значение процента
-            const minPrecent = 0;
-            // Максимальное значение процента
-            const maxPrecent = 100;
+            // Классы состояний полосы прогресса
+            const classError = "bg-danger";
+            const classSuccess = "bg-success";
+            const classActive = "progress-bar-striped progress-bar-animated";
 
-            let precent = maxPrecent;
-            if (typeof value != "number")
-                // Значение интерпретируется как текст
-                bar.text(value !== undefined ? value : "");
-            else
+            // Сброс стиля
+            bar.removeClass(classActive + " " + classSuccess + " " + classError);
+
+            var precent = 100;
+            switch (value)
             {
-                // Значение как процент
-                precent = Math.max(minPrecent, Math.min(maxPrecent, Math.floor(value)));
-                bar.text(precent > minPrecent ? precent + "%" : "");
+                case 0:
+                    bar.text("");
+                    precent = 0;
+                    break;
+
+                case 101:
+                    bar.text("Проверка...");
+                    bar.addClass(classActive);
+                    break;
+
+                case 102:
+                    bar.text("Ошибка");
+                    bar.addClass(classError);
+                    break;
+
+                case 103:
+                    bar.text("Успешно");
+                    bar.addClass(classSuccess);
+                    break;
+
+                default:
+                    // Нормализация процента
+                    precent = Math.min(Math.max(value, 1), 100);
+                    bar.text(precent + "%");
+                    bar.addClass(classActive);
+                    break;
             }
 
             // Установка ширины
             bar.css("width", precent + "%");
-        };
-
-        // Установка состояния этапа
-        const state = (bar, cls) =>
-        {
-            bar.removeClass(classActive + " " + classSuccess + " " + classError);
-            if (cls)
-                bar.addClass(cls);
         };
 
         // Блокировка элементов управления на время обновления
@@ -2733,53 +2743,18 @@ app.page =
             app.dom.upd.start.spinner(state);
         };
 
-        // Производит обновление статуса загрузки
-        const update = (stage, precent) =>
-        {
-            const file = app.dom.upd.step.file;
-
-            // Отображение состояния
-            switch (stage)
-            {
-                case 1:
-                    progress(file, precent);
-                    return;
-
-                case 2:
-                    state(file, classActive);
-                    progress(file, "Проверка...");
-                    return;
-            }
-
-            // Этапы записи по порядку 
-            const stageBars = 
-            [
-                "romfs", 
-                "esp", 
-                "stm"
-            ];
-            const index = stage - stageBars.length;
-            if (index < 0 || index >= stageBars.length)
-                // Простой и итоговые состояния определяет ответ на загрузку
-                return;
-
-            state(file, classSuccess);
-            progress(file);
-            stageBars.forEach((name, i) =>
-            {
-                const bar = app.dom.upd.step[name];
-                if (i < index)
-                {
-                    state(bar, classSuccess);
-                    progress(bar);
-                }
-                else if (i == index)
-                    progress(bar, precent);
-            });
-        };
-                
+        // Полосы этапов записи по порядку
+        let bars = []; 
         // Номер текущего сеанса опроса
         let pollToken = 0;
+
+        // Завершение обновления
+        const finish = () =>
+        {
+            // Остановка опроса
+            pollToken++;
+            controlsLock(false);
+        };
 
         // Опрос состояния устройства
         const poll = async (token) =>
@@ -2787,54 +2762,61 @@ app.page =
             for (;;)
             {
                 // Запрос
+                await new Promise(resolve => setTimeout(resolve, 250));
                 const data = await app.session.transmit(new Packet(app.opcode.ESP_DFU_STATE_GET, "запрос состояния обновления"));
                 if (token != pollToken)
                     break;
 
-                if (data != null)
-                {
-                    const stage = data.uint8();
-                    const precent = data.uint8();
-                    update(stage, precent);
-                }
+                // Декодирование
+                if (data == null)
+                    continue;
 
-                // Задержка
-                await new Promise(resolve => setTimeout(resolve, 250));
+                // Активность процесса
+                const active = data.bool();
+                // Обновление полос
+                bars.forEach(bar => updateBar(bar, data.uint8()));
+
+                // Проверка на завершение
+                if (active)
+                    continue;
+                
+                finish();
+                break;
             }
         };
 
-        // Завершение загрузки файла
+        // Ответ на передачу файла
         const uploadFinish = (status) =>
         {
-            const file = app.dom.upd.step.file;
-            // Остановка опроса
-            pollToken++;
-            controlsLock(false);
+            // Файл принят
             if (status == 200)
-            {
-                state(file, classSuccess);
-                progress(file, "Успешно");
                 return;
-            }
-            state(file, classError);
-            progress(file, "Ошибка");
-            
+
             // Тексты ошибок по HTTP статусу
             const ERRORS =
             {
                 0: "Нет связи с устройством!",
-                400: "Файл обновления поврежден или не подходит!",
+                400: "Ошибка в запросе загрузки!",
                 409: "Обновление уже выполняется!",
-                411: "Не удалось определить размер файла!",
-                413: "Файл обновления слишком большой!",
+                412: "Не корректный размер файла!",
                 500: "Ошибка записи во Flash память!",
             };
             app.popup.show(ERRORS[status] || "Ошибка обновления #" + status);
+            finish();
         };
 
         // Инициализация страницы
         this.init = () =>
         {
+            // Полосы этапов записи по порядку
+            bars = 
+            [
+                app.dom.upd.step.file,
+                app.dom.upd.step.romfs,
+                app.dom.upd.step.esp,
+                app.dom.upd.step.stm,
+            ];
+
             // Имя выбранного файла в поле ввода
             const labelDefault = app.dom.upd.label.text();
             app.dom.upd.file.change(() =>
@@ -2855,12 +2837,7 @@ app.page =
                 }
 
                 // Сброс всех этапов
-                for (const name in app.dom.upd.step)
-                {
-                    const bar = app.dom.upd.step[name];
-                    state(bar);
-                    progress(bar, 0);
-                }
+                bars.forEach(bar => updateBar(bar));
                 app.dom.upd.steps.visible(true);
                 controlsLock(true);
 
@@ -2981,7 +2958,6 @@ app.session = new function ()
                 log.assert(pushed);
                 pushed = false;
                 queue.remove(this);
-                
             };
             
             // Метод положительного завершения

@@ -25,10 +25,8 @@ class web_http_handler_t : public web_slot_handler_t
         HTTP_STATUS_METHOD_NOT_ALLOWED = 405,
         // Конфликт (ресурс занят)
         HTTP_STATUS_CONFLICT = 409,
-        // Необходим заголовок длинны содержимого
-        HTTP_STATUS_LENGTH_REQUIRED = 411,
-        // Содержимое слишком большое
-        HTTP_STATUS_PAYLOAD_TOO_LARGE = 413,
+        // Данные с не корректным размером
+        HTTP_STATUS_PRECOND_FAILED = 412,
         // Запрашиваемый путь слишком длинный
         HTTP_STATUS_URI_TOO_LONG = 414,
         // Я чайник

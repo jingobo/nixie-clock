@@ -47,8 +47,7 @@ static const char WEB_HTTP_STR_STATUS_BAD_REQUEST[] = " 400 Bad Request" WEB_HTT
 static const char WEB_HTTP_STR_STATUS_NOT_FOUND[] = " 404 Not Found" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_METHOD_NOT_ALLOWED[] = " 405 Method Not Allowed" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_CONFLICT[] = " 409 Conflict" WEB_HTTP_CRLF;
-static const char WEB_HTTP_STR_STATUS_LENGTH_REQUIRED[] = " 411 Length Required" WEB_HTTP_CRLF;
-static const char WEB_HTTP_STR_STATUS_PAYLOAD_TOO_LARGE[] = " 413 Payload Too Large" WEB_HTTP_CRLF;
+static const char WEB_HTTP_STR_STATUS_PRECOND_FAILED[] = " 412 Precondition Failed" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_URI_TOO_LONG[] = " 414 URI Too Long" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_IM_A_TEAPOT[] = " 418 I’m a teapot" WEB_HTTP_CRLF;
 static const char WEB_HTTP_STR_STATUS_UPGRADE_REQUIRED[] = " 426 Upgrade Required" WEB_HTTP_CRLF;
@@ -108,8 +107,7 @@ const web_http_handler_t::http_status_text_t web_http_handler_t::HTTP_STATUSES[]
     { HTTP_STATUS_NOT_FOUND,                WEB_HTTP_STR_STATUS_NOT_FOUND },
     { HTTP_STATUS_METHOD_NOT_ALLOWED,       WEB_HTTP_STR_STATUS_METHOD_NOT_ALLOWED },
     { HTTP_STATUS_CONFLICT,                 WEB_HTTP_STR_STATUS_CONFLICT },
-    { HTTP_STATUS_LENGTH_REQUIRED,          WEB_HTTP_STR_STATUS_LENGTH_REQUIRED },
-    { HTTP_STATUS_PAYLOAD_TOO_LARGE,        WEB_HTTP_STR_STATUS_PAYLOAD_TOO_LARGE },
+    { HTTP_STATUS_PRECOND_FAILED,           WEB_HTTP_STR_STATUS_PRECOND_FAILED },
     { HTTP_STATUS_URI_TOO_LONG,             WEB_HTTP_STR_STATUS_URI_TOO_LONG },
     { HTTP_STATUS_IM_A_TEAPOT,              WEB_HTTP_STR_STATUS_IM_A_TEAPOT },
     { HTTP_STATUS_UPGRADE_REQUIRED,         WEB_HTTP_STR_STATUS_UPGRADE_REQUIRED },
@@ -520,7 +518,7 @@ void web_http_handler_t::free(web_slot_free_reason_t reason)
     // Базовый ментод
     web_slot_handler_t::free(reason);
     // Прерывание загрузки образа
-    dfu_abort(this);
+    dfu_upload_abort(this);
     // Закрытие файла
     response.file.close();
     // Отчистка полей
@@ -545,18 +543,15 @@ void web_http_handler_t::process(web_slot_buffer_t buffer)
                 return;
             }
             // Начало загрузки
-            switch (dfu_begin(this, request.headers.length))
+            switch (dfu_upload(this, request.headers.length))
             {
-                case DFU_RESULT_OK:
+                case DFU_ACK_OK:
                     break;
-                case DFU_RESULT_BUSY:
+                case DFU_ACK_BUSY:
                     response.status = HTTP_STATUS_CONFLICT;
                     return;
-                case DFU_RESULT_INVALID:
-                    response.status = HTTP_STATUS_LENGTH_REQUIRED;
-                    return;
-                case DFU_RESULT_TOO_BIG:
-                    response.status = HTTP_STATUS_PAYLOAD_TOO_LARGE;
+                case DFU_ACK_SIZE:
+                    response.status = HTTP_STATUS_PRECOND_FAILED;
                     return;
                 default:
                     response.status = HTTP_STATUS_INTERNAL_SERVER_ERROR;
@@ -704,7 +699,7 @@ void web_http_handler_t::execute(web_slot_buffer_t buffer)
                     // Данные сверх заявленной длинны отбрасываются
                     if (usize > remain)
                         usize = remain;
-                    if (usize > 0 && !dfu_write(this, data, usize))
+                    if (usize > 0 && !dfu_upload_input(this, data, usize))
                     {
                         response.status = HTTP_STATUS_INTERNAL_SERVER_ERROR;
                         stage = STAGE_RESPONSE;
@@ -714,12 +709,13 @@ void web_http_handler_t::execute(web_slot_buffer_t buffer)
                     if (remain > 0)
                         return;
 
-                    // Всё принято - проверка образа
-                    const auto success = dfu_end(this);
+                    // Всё принято - проверка образа в отдельной задаче,
+                    // результат отдаётся опросом состояния обновления
+                    const auto success = dfu_upload_fin(this);
                     response.status = success ?
                         HTTP_STATUS_OK :
-                        HTTP_STATUS_BAD_REQUEST;
-                    socket->log("DFU image %s", success ? "accepted" : "rejected");
+                        HTTP_STATUS_INTERNAL_SERVER_ERROR;
+                    socket->log("DFU image %s", success ? "accepted" : "not processed");
                     stage = STAGE_RESPONSE;
                 }
                 break;
