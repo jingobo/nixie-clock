@@ -2,6 +2,7 @@
 #include "dfu.h"
 #include "log.h"
 #include "core.h"
+#include <esp_ota_ops.h>
 #include <proto/dfu.inc.h>
 
 // Имя модуля для логирования
@@ -174,6 +175,43 @@ static bool dfu_flash_write(const esp_part_t *part, const void *data, uint32_t s
     return true;
 }
 
+// Производит перенос файла образа в раздел
+static bool dfu_file_transfer(dfu_stage_t stage, os_file_t &file, const esp_part_t *part)
+{
+    const auto size = file.size();
+
+    // Копирование
+    dfu_erase_reset(size);
+    dfu_state_progress(stage);
+    for (;;)
+    {
+        // Промежуточный буфер
+        uint8_t buffer[128];
+        // Байт к переносу
+        auto transfer = size - dfu_progress.current;
+        if (transfer <= 0)
+            break;
+
+        // Усечение до буфера
+        if (transfer > sizeof(buffer))
+            transfer = sizeof(buffer);
+
+        // Чтение файла
+        if (!file.read(buffer, transfer))
+        {
+            LOGE("Image read failed at %u!", dfu_progress.current);
+            return false;
+        }
+
+        // Запись во Flash
+        if (!dfu_flash_write(part, buffer, transfer))
+            return false;
+
+        dfu_state_progress(stage);
+    }
+    return true;
+}
+
 bool dfu_task_t::launch(void)
 {
     assert(dfu_fs.ready());
@@ -275,37 +313,10 @@ void dfu_task_t::execute(void)
         fs_unmount();
 
         // Копирование
-        dfu_erase_reset(size);
-        dfu_state_progress(stage);
-        for (;;)
+        if (!dfu_file_transfer(stage, file, part))
         {
-            // Промежуточный буфер
-            uint8_t buffer[128];
-            // Байт к переносу
-            auto transfer = size - dfu_progress.current;
-            if (transfer <= 0)
-                break;
-
-            // Усечение до буфера
-            if (transfer > sizeof(buffer))
-                transfer = sizeof(buffer);
-
-            // Чтение файла
-            if (!file.read(buffer, transfer))
-            {
-                LOGE("Image read failed at %u!", dfu_progress.current);
-                dfu_state_error(stage);
-                return;
-            }
-
-            // Запись во Flash
-            if (!dfu_flash_write(part, buffer, transfer))
-            {
-                dfu_state_error(stage);
-                return;
-            }
-
-            dfu_state_progress(stage);
+            dfu_state_error(stage);
+            return;
         }
 
         // Монтирование новой файловой системы
@@ -318,6 +329,51 @@ void dfu_task_t::execute(void)
 
         LOGI("FS transfer complete");
         dfu_state_succes(DFU_STAGE_ROMFS);
+    }
+
+    // 3. Перенос прошивки ESP
+    {
+        const auto stage = DFU_STAGE_ESP;
+
+        // Раздел следующий после текущего OTA
+        const auto part = esp_ota_get_next_update_partition(NULL);
+        if (part == NULL)
+        {
+            LOGE("OTA partition not found!");
+            dfu_state_error(stage);
+            return;
+        }
+
+        // Исходный файл
+        auto file = dfu_fs.open("/esp.bin");
+        if (file.size() > part->size)
+        {
+            LOGE("ESP image too big!");
+            dfu_state_error(stage);
+            return;
+        }
+
+        LOGI("ESP transfer to %s...", part->label);
+
+        // Копирование
+        if (!dfu_file_transfer(stage, file, part))
+        {
+            dfu_state_error(stage);
+            return;
+        }
+
+        // Проверка образа и смена загрузочного раздела
+        dfu_state_step(stage, DFU_STEP_VERIFY);
+        const auto result = esp_ota_set_boot_partition(part);
+        if (result != ESP_OK)
+        {
+            LOGE("Set boot partition failed %d!", result);
+            dfu_state_error(stage);
+            return;
+        }
+
+        LOGI("ESP transfer complete");
+        dfu_state_succes(stage);
     }
 
     // TODO: продолжение
