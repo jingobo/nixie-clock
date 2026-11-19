@@ -1,5 +1,4 @@
 ﻿#include "fs.h"
-#include "os.h"
 #include "log.h"
 
 // Имя модуля для логирования
@@ -11,10 +10,7 @@ static os_fs_t fs;
 void fs_init(void)
 {
     fs.init(0x00);
-    if (fs.mount())
-        LOGI("Mounted");
-    else
-        LOGE("Mount failed!");
+    fs_mount();
 }
 
 os_file_t fs_open(const char *path)
@@ -28,4 +24,26 @@ os_file_t fs_open(const char *path)
         LOGW("Open file \"%s\" failed!", path);
     // Результат
     return result;
+}
+
+const esp_part_t * fs_part_get(void)
+{
+    return fs.part;
+}
+
+void fs_unmount(void)
+{
+    fs.unmount();
+    LOGI("Unmounted");
+}
+
+bool fs_mount(void)
+{
+    if (fs.mount())
+    {
+        LOGI("Mounted");
+        return true;
+    }
+    LOGE("Mount failed!");
+    return false;
 }

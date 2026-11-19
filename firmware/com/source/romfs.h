@@ -137,6 +137,12 @@ public:
         // Монтирование образа
         bool mount(void);
 
+        // Размонтирование образа
+        void unmount(void)
+        {
+            mounted = false;
+        }
+
         // Открытие файла
         handle_t open(const char *path);
     };

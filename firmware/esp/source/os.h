@@ -156,6 +156,8 @@ public:
 // Получает текущее количество тиков с момента запуска
 os_tick_t os_tick_get(void);
 
+// Для сокращения
+typedef esp_partition_t esp_part_t;
 // Дескрипатор файла
 typedef romfs_t::reader_t::handle_t os_file_t;
 
@@ -170,7 +172,7 @@ protected:
 
 public:
     // Указатель на системный раздел
-    const esp_partition_t *part = NULL;
+    const esp_part_t *part = NULL;
 
     // Производит инициализацию раздела
     void init(uint8_t id);

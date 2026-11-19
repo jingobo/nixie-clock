@@ -1,4 +1,4 @@
-﻿#include "os.h"
+﻿#include "fs.h"
 #include "dfu.h"
 #include "log.h"
 #include "core.h"
@@ -68,6 +68,16 @@ static dfu_token_t dfu_token;
 // Количество стертых байт текущего этапа
 static uint32_t dfu_erased_size;
 
+// Завершение работы с образом
+static void dfu_image_release(void)
+{
+    dfu_fs.unmount();
+    if (esp_partition_erase_range(dfu_fs.part, 0, SPI_FLASH_SEC_SIZE) == ESP_OK)
+        LOGI("Image released");
+    else
+        LOGE("Image release failed!");
+}
+
 // Пролизводит установку токена управления
 static void dfu_token_set(dfu_token_t token = NULL)
 {
@@ -115,6 +125,7 @@ static void dfu_state_error(dfu_stage_t stage)
 {
     dfu_state_step(stage, DFU_STEP_FAILED);
     dfu_token_set();
+    dfu_image_release();
 }
 
 // Состояние успеха для указанного этапа
@@ -128,6 +139,39 @@ static void dfu_erase_reset(uint32_t size)
 {
     dfu_erased_size = 0;
     dfu_progress.reset(size);
+}
+
+// Производит запись во Flash
+static bool dfu_flash_write(const esp_part_t *part, const void *data, uint32_t size)
+{
+    // Текущий адрес записи
+    const auto address = dfu_progress.current;
+
+    // Не более объявленного размера
+    if (size > dfu_progress.maximum - address)
+        return false;
+    const auto offset = address + size;
+
+    // Стирание секторов непосредственно перед записью
+    while (dfu_erased_size < offset)
+    {
+        if (esp_partition_erase_range(part, dfu_erased_size, SPI_FLASH_SEC_SIZE) != ESP_OK)
+        {
+            LOGE("Erase failed at 0x%08x!", dfu_erased_size);
+            return false;
+        }
+        dfu_erased_size += SPI_FLASH_SEC_SIZE;
+    }
+
+    // Запись
+    if (esp_partition_write(part, address, data, size) != ESP_OK)
+    {
+        LOGE("Write failed at 0x%08x!", address);
+        return false;
+    }
+
+    dfu_progress.current = offset;
+    return true;
 }
 
 bool dfu_task_t::launch(void)
@@ -146,59 +190,138 @@ bool dfu_task_t::launch(void)
 
 void dfu_task_t::execute(void)
 {
-    // Признак продолжения обновления
-    const auto resume = dfu_state.step[DFU_STAGE_UPLOAD] != DFU_STEP_READY;
-
-    LOGI("Image validation...");
-    dfu_state_step(DFU_STAGE_UPLOAD, DFU_STEP_VERIFY);
-
-    // Монтирование образа
-    if (!dfu_fs.mount())
+    // 1. Валидация образа
     {
-        if (resume)
+        const auto stage = DFU_STAGE_UPLOAD;
+
+        // Признак продолжение обновления
+        const auto resume = dfu_state.step[stage] == DFU_STEP_READY;
+
+        LOGI("Image validation...");
+        dfu_state_step(stage, DFU_STEP_VERIFY);
+
+        // Монтирование образа
+        if (!dfu_fs.mount())
         {
-            LOGE("Mount failed!");
-            dfu_state_error(DFU_STAGE_UPLOAD);
+            if (resume)
+            {
+                LOGE("Mount failed!");
+                dfu_state_error(stage);
+                return;
+            }
+
+            // Нормальная ситуация при старте
+            LOGI("No image detected");
+            dfu_state_reset();
             return;
         }
 
-        // Нормальная ситуация при старте
-        LOGI("No image detected");
-        return;
+        // Обязательные файлы образа
+        static const char * const FILES[] =
+        {
+            "/esp.bin",
+            "/stm.bin",
+            "/web.rom"
+        };
+
+        for (auto name : FILES)
+        {
+            // Проверка на наличие
+            const auto file = dfu_fs.open(name);
+            if (!file.opened())
+            {
+                LOGE("File %s not found!", name);
+                dfu_state_error(stage);
+                return;
+            }
+
+            // Проверка на размер
+            if (file.size() <= 0)
+            {
+                LOGE("File %s is empty!", name);
+                dfu_state_error(stage);
+                return;
+            }
+        }
+
+        LOGI("Image valid");
+        dfu_state_succes(stage);
     }
 
-    // Обязательные файлы образа
-    static const char * const FILES[] =
+    // 2. Перенос roms
     {
-        "/esp.bin",
-        "/stm.bin",
-        "/web.rom"
-    };
+        const auto stage = DFU_STAGE_ROMFS;
 
-    // Проверка наличия обязательных файлов
-    for (auto name : FILES)
-    {
-        // Проверка на наличие
-        const auto file = dfu_fs.open(name);
-        if (!file.opened())
+        // Раздел назначения
+        const auto part = fs_part_get();
+        if (part == NULL)
         {
-            LOGE("File %s not found!", name);
-            dfu_state_error(DFU_STAGE_UPLOAD);
+            LOGE("ROMFS partition not found!");
+            dfu_state_error(stage);
             return;
         }
 
-        // Проверка на размер
-        if (file.size() <= 0)
+        // Исходный файл
+        auto file = dfu_fs.open("/web.rom");
+        const uint32_t size = file.size();
+        if (size > part->size)
         {
-            LOGE("File %s is empty!", name);
-            dfu_state_error(DFU_STAGE_UPLOAD);
+            LOGE("FS image too big!");
+            dfu_state_error(stage);
             return;
         }
+
+        LOGI("FS transfer...");
+        fs_unmount();
+
+        // Копирование
+        dfu_erase_reset(size);
+        dfu_state_progress(stage);
+        for (;;)
+        {
+            // Промежуточный буфер
+            uint8_t buffer[128];
+            // Байт к переносу
+            auto transfer = size - dfu_progress.current;
+            if (transfer <= 0)
+                break;
+
+            // Усечение до буфера
+            if (transfer > sizeof(buffer))
+                transfer = sizeof(buffer);
+
+            // Чтение файла
+            if (!file.read(buffer, transfer))
+            {
+                LOGE("Image read failed at %u!", dfu_progress.current);
+                dfu_state_error(stage);
+                return;
+            }
+
+            // Запись во Flash
+            if (!dfu_flash_write(part, buffer, transfer))
+            {
+                dfu_state_error(stage);
+                return;
+            }
+
+            dfu_state_progress(stage);
+        }
+
+        // Монтирование новой файловой системы
+        dfu_state_step(stage, DFU_STEP_VERIFY);
+        if (!fs_mount())
+        {
+            dfu_state_error(stage);
+            return;
+        }
+
+        LOGI("FS transfer complete");
+        dfu_state_succes(DFU_STAGE_ROMFS);
     }
 
-    LOGI("Image valid");
-    dfu_state_succes(DFU_STAGE_UPLOAD);
-    // Далее: перенос ROMFS, ESP, STM и метка завершения (порча первого заголовка)
+    // TODO: продолжение
+    dfu_image_release();
     dfu_token_set();
 }
 
@@ -255,33 +378,10 @@ bool dfu_upload_input(dfu_token_t token, const void *data, uint32_t size)
     if (dfu_token != token)
         return false;
 
-    // Текущий адрес записи
-    const auto address = dfu_progress.current;
-
-    // Не более объявленного размера
-    if (size > dfu_progress.maximum - address)
-        return false;
-    const auto offset = address + size;
-
-    // Стирание секторов непосредственно перед записью
-    while (dfu_erased_size < offset)
-    {
-        if (esp_partition_erase_range(dfu_fs.part, dfu_erased_size, SPI_FLASH_SEC_SIZE) != ESP_OK)
-        {
-            LOGE("Erase failed at 0x%08x!", dfu_erased_size);
-            return false;
-        }
-        dfu_erased_size += SPI_FLASH_SEC_SIZE;
-    }
-
     // Запись
-    if (esp_partition_write(dfu_fs.part, address, data, size) != ESP_OK)
-    {
-        LOGE("Write failed at 0x%08x!", address);
+    if (!dfu_flash_write(dfu_fs.part, data, size))
         return false;
-    }
 
-    dfu_progress.current = offset;
     dfu_state_progress(DFU_STAGE_UPLOAD);
     return true;
 }
