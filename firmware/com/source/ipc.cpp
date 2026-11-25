@@ -14,7 +14,7 @@ uint16_t ipc_packet_t::checksum_get(void) const
     const auto size = dll.length + DLL_PROC_SIZE;
     
     // Расчет
-    uint16_t crc = 0xFFFF;
+    auto crc = UINT16_MAX;
     for (size_t i = 0; i < size; i++)
     {
        auto x = (uint8_t)(data[i] ^ crc);

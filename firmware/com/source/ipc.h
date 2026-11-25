@@ -22,6 +22,11 @@ enum ipc_opcode_t : uint8_t
     
     // Не команда, база для команд, обрабатываемых ядром STM32
     IPC_OPCODE_STM_HANDLE_BASE = 1,
+        // Команда управления загрузчиком
+        IPC_OPCODE_STM_BOOT_CTRL = IPC_OPCODE_STM_HANDLE_BASE,
+        // Команда передачи данных загрузчику
+        IPC_OPCODE_STM_BOOT_DATA,
+    
         // Запрос текущей даты/времени
         IPC_OPCODE_STM_TIME_GET,
         // Установка текущей даты/времени
@@ -79,9 +84,9 @@ enum ipc_opcode_t : uint8_t
         IPC_OPCODE_STM_CNET_SETTINGS_SET,
         
     // Не команда, база для команд, обрабатываемых модулем ESP8266
-    IPC_OPCODE_ESP_HANDLE_BASE = 25,
+    IPC_OPCODE_ESP_HANDLE_BASE = 48,
         // Запрос информации о сети
-        IPC_OPCODE_ESP_WIFI_INFO_GET,
+        IPC_OPCODE_ESP_WIFI_INFO_GET = IPC_OPCODE_ESP_HANDLE_BASE,
         // Поиск сетей с опросом состояния
         IPC_OPCODE_ESP_WIFI_SEARCH_POOL,
         // Оповещение, что настройки WiFi сменились
@@ -94,10 +99,10 @@ enum ipc_opcode_t : uint8_t
 
         // Запрос состояния обновления
         IPC_OPCODE_ESP_DFU_STATE_GET,
-
-    // Не команда, определяет лимит количества команд
-    IPC_OPCODE_LIMIT = 32,
 };
+
+// Лимит количества команд
+constexpr uint8_t IPC_OPCODE_LIMIT = 64;
 
 // Тип направления
 enum ipc_dir_t : bool

@@ -27,76 +27,89 @@ app.opcode =
 {
     // Код ошибки для переотправки
     IPC_RETRY: 0,
+
+    // --- STM --- //
+
+    // Команда управления загрузчиком
+    STM_BOOT_CTRL: 1,
+    // Команда передачи данных загрузчику
+    STM_BOOT_DATA: 2,
+
     // Запрос текущей даты/времени
-    STM_TIME_GET: 2,
+    STM_TIME_GET: 3,
     // Установка текущей даты/времени
-    STM_TIME_SET: 3,
+    STM_TIME_SET: 4,
     // Синхронизация даты/времени
-    STM_TIME_SYNC_START: 4,
+    STM_TIME_SYNC_START: 5,
     
     // Запрос настроек даты/времени
-    STM_TIME_SETTINGS_GET: 5,
+    STM_TIME_SETTINGS_GET: 6,
     // Установка настроек даты/времени
-    STM_TIME_SETTINGS_SET: 6,
+    STM_TIME_SETTINGS_SET: 7,
     
     // Отчет о присвоении IP
-    STM_WIFI_IP_REPORT: 7,
+    STM_WIFI_IP_REPORT: 8,
     // Запрос настроек WiFi
-    STM_WIFI_SETTINGS_GET: 8,
+    STM_WIFI_SETTINGS_GET: 9,
     // Установка настроек WiFi
-    STM_WIFI_SETTINGS_SET: 9,
+    STM_WIFI_SETTINGS_SET: 10,
 
     // Получает состояние экрана
-    STM_SCREEN_STATE_GET: 10,
+    STM_SCREEN_STATE_GET: 11,
 
     // Запрос настроек сцены времени
-    STM_DISPLAY_TIME_GET: 11,
+    STM_DISPLAY_TIME_GET: 12,
     // Установка настроек сцены времени
-    STM_DISPLAY_TIME_SET: 12,
+    STM_DISPLAY_TIME_SET: 13,
 
     // Получает состояние освещенности
-    STM_LIGHT_STATE_GET: 13,
+    STM_LIGHT_STATE_GET: 14,
     // Получает настройки освещенности
-    STM_LIGHT_SETTINGS_GET: 14,
+    STM_LIGHT_SETTINGS_GET: 15,
     // Задает настройки освещенности
-    STM_LIGHT_SETTINGS_SET: 15,
+    STM_LIGHT_SETTINGS_SET: 16,
 
     // Производит запуск прогрева ламп
-    STM_HEAT_LAUNCH_NOW: 16,
+    STM_HEAT_LAUNCH_NOW: 17,
     // Получает настройки прогрева ламп
-    STM_HEAT_SETTINGS_GET: 17,
+    STM_HEAT_SETTINGS_GET: 18,
     // Задает настройки прогрева ламп
-    STM_HEAT_SETTINGS_SET: 18,
+    STM_HEAT_SETTINGS_SET: 19,
     
     // Получает настройки сцены даты
-    STM_DISPLAY_DATE_GET: 19,
+    STM_DISPLAY_DATE_GET: 20,
     // Задает настройки сцены даты
-    STM_DISPLAY_DATE_SET: 20,
+    STM_DISPLAY_DATE_SET: 21,
     
     // Получает настройки сцены своей сети
-    STM_ONET_SETTINGS_GET: 21,
+    STM_ONET_SETTINGS_GET: 22,
     // Задает настройки сцены своей сети
-    STM_ONET_SETTINGS_SET: 22,
+    STM_ONET_SETTINGS_SET: 23,
 
     // Получает настройки сцены подключенной сети
-    STM_CNET_SETTINGS_GET: 23,
+    STM_CNET_SETTINGS_GET: 24,
     // Задает настройки сцены подключенной сети
-    STM_CNET_SETTINGS_SET: 24,
-    
+    STM_CNET_SETTINGS_SET: 25,
+
+    // --- ESP --- //
+
+    // Начальный код команды обрабатываемой ESP
+    ESP_HANDLE_BASE: 48,    
+
     // Запрос информации о сети
-    ESP_WIFI_INFO_GET: 26,    
+    ESP_WIFI_INFO_GET: 48,    
     // Поиск сетей с опросом состояния
-    ESP_WIFI_SEARCH_POOL: 27,    
+    ESP_WIFI_SEARCH_POOL: 49,    
     // Оповещение, что настройки WiFi сменились
-    ESP_WIFI_SETTINGS_CHANGED: 28,
+    ESP_WIFI_SETTINGS_CHANGED: 50,
     
     // Запрос даты/времени из интернета
-    ESP_TIME_SYNC: 29,
+    ESP_TIME_SYNC: 51,
     // Передача списка хостов SNTP
-    ESP_TIME_HOSTLIST_SET: 30,
+    ESP_TIME_HOSTLIST_SET: 52,
 
     // Запрос состояния обновления
-    ESP_DFU_STATE_GET: 31,
+    ESP_DFU_STATE_GET: 53,
 };
 
 // Оверлей
@@ -108,7 +121,7 @@ app.overlay = new function ()
 
     // Производит пересчет прогресса загрузки
     const updateProgress = () => 
-        app.dom.overlay.progress.width(Math.min(progressCount / 14, 1) * 100  + "%");
+        app.dom.overlay.progress.width(Math.min(progressCount / 15, 1) * 100  + "%");
 
     // Показывает/скрывает панель оверлея
     function toggle(show)
@@ -238,6 +251,11 @@ app.dom = new function ()
             progress: "#overlay .progress > div",
         },
         
+        nav:
+        {
+            update: "#nav-upd",
+        },
+
         time:
         {
             hour: "#date-manual-tm > select:eq(0)",
@@ -431,6 +449,9 @@ app.display = new function ()
     // Список плавных переходов
     const smooths = [];
 
+    // Счетчик загруженных пакетов
+    const loadCounter = new LoadCounter(1);
+
     // Класс плавного перехода
     function Smooth(getter, setter)
     {
@@ -536,17 +557,14 @@ app.display = new function ()
             }
         context.restore();
     };
-    
-    // Признак обновления данных после запуска
-    let updated = false;
 
     // Запрос состояния
     async function request()
     {
-        const data = await app.session.transmit(new Packet(app.opcode.STM_SCREEN_STATE_GET, "получение состояния экрана"));
+        const data = await app.session.transmit(new Packet(app.opcode.STM_SCREEN_STATE_GET, "получение состояния экрана"), loadCounter);
+        requestTimeout = setTimeout(request, 100);
         if (data == null)
             return;
-        updated = true;
         
         // Данные ламп
         nixies.forEach(tube =>
@@ -575,9 +593,6 @@ app.display = new function ()
                 
                 tube.led.aSmooth.start(Math.max(r, g, b) * 0.65);
             });
-                
-        // Перезапрос
-        requestTimeout = setTimeout(request, 100);
     };
     
     // Инициализация
@@ -601,7 +616,7 @@ app.display = new function ()
     this.loaded = () =>
     {
         // Снимаем признак обновления данных
-        updated = false;
+        loadCounter.reset();
         // Старт цикла обновления дисплея
         redrawInterval = setInterval(redraw, 1000 / 50);
         // Начальный запрос
@@ -616,7 +631,7 @@ app.display = new function ()
     };
 
     // Получает признак готовности дисплея
-    this.ready = () => updated;
+    this.ready = () => loadCounter.ready;
 };
 
 // Страницы
@@ -2689,6 +2704,9 @@ app.page =
     // Страница обновления
     update: new function ()
     {
+        // Счетчик загруженных пакетов
+        const loadCounter = new LoadCounter(1);
+
         // Обновляет состояние полосы
         const updateBar = (bar, value = 0) =>
         {
@@ -2753,35 +2771,56 @@ app.page =
         {
             // Остановка опроса
             pollToken++;
+            this.active = false;
             controlsLock(false);
         };
 
-        // Опрос состояния устройства
-        const poll = async (token) =>
+        // Запрос состояния обновления
+        const stateRequest = async (allow) =>
         {
-            for (;;)
+            const data = await app.session.transmit(new Packet(app.opcode.ESP_DFU_STATE_GET, "запрос состояния обновления"), loadCounter);
+            // Декодирование
+            if (data == null)
+                return;
+
+            // Проверка на разрешение декодирования
+            if (allow && !allow())
+                return;
+
+            // Активность процесса
+            this.active = data.bool();
+            // Обновление полос
+            bars.forEach(bar => updateBar(bar, data.uint8()));
+
+            // Проверка на завершение
+            if (this.active)
+                return;
+            
+            finish();
+        };
+
+        // Событие запуска обновления
+        const uploadStart = async () =>
+        {
+            // Для IPC
+            this.active = true;
+
+            // Сброс всех этапов
+            bars.forEach(bar => updateBar(bar));
+            app.dom.upd.steps.visible(true);
+            controlsLock(true);
+
+            // Токен 
+            const token = ++pollToken;
+            const allow = () => token == pollToken;
+
+            // Опрос состояния процесса
+            while (allow())
             {
-                // Запрос
+                // Пауза
                 await new Promise(resolve => setTimeout(resolve, 250));
-                const data = await app.session.transmit(new Packet(app.opcode.ESP_DFU_STATE_GET, "запрос состояния обновления"));
-                if (token != pollToken)
-                    break;
-
-                // Декодирование
-                if (data == null)
-                    continue;
-
-                // Активность процесса
-                const active = data.bool();
-                // Обновление полос
-                bars.forEach(bar => updateBar(bar, data.uint8()));
-
-                // Проверка на завершение
-                if (active)
-                    continue;
-                
-                finish();
-                break;
+                // Запрос
+                await stateRequest(allow);
             }
         };
 
@@ -2808,6 +2847,8 @@ app.page =
         // Инициализация страницы
         this.init = () =>
         {
+            finish();
+
             // Полосы этапов записи по порядку
             bars = 
             [
@@ -2836,10 +2877,8 @@ app.page =
                     return;
                 }
 
-                // Сброс всех этапов
-                bars.forEach(bar => updateBar(bar));
-                app.dom.upd.steps.visible(true);
-                controlsLock(true);
+                // Событие начала
+                uploadStart();
 
                 const xhr = new XMLHttpRequest();
                 xhr.open("POST", "/dfu");
@@ -2851,14 +2890,26 @@ app.page =
                 // Сетевая ошибка
                 xhr.onerror = () => uploadFinish(0);
                 xhr.send(file);
-
-                // Опрос состояния процесса
-                poll(++pollToken);
             });
         };
 
-        // Страница не требует данных с устройства
-        this.ready = () => true;
+        // Загрузка страницы
+        this.loaded = async () =>
+        {
+            loadCounter.reset();
+
+            // Начальный запрос состояния
+            await stateRequest();
+            if (this.active)
+            {
+                app.popup.show("Запущено обновление ПО. Некоторые настройки не будут загружены до завершения процесса!");
+                app.dom.nav.update.tab("show");
+                uploadStart();
+            }
+        };
+        
+        // Получает, готова ли страница к отображению
+        this.ready = () => loadCounter.ready;
     },
 };
 
@@ -2868,10 +2919,10 @@ app.pages = new function ()
     // Страницы списком
     const items = 
     [ 
+        app.page.update,
         app.page.time,
         app.page.wifi,
         app.page.display,
-        app.page.update,
     ];
         
     // Инициализация страниц
@@ -2960,24 +3011,35 @@ app.session = new function ()
                 queue.remove(this);
             };
             
+            // Производит инкремент счетчиков загрузки
+            const loadCounterInc = () =>
+                this.loadCounter.forEach(lc => lc.increment());
+
+            // Вызов цепочки обработчиков с пустым результатом
+            const resolveFailed = () =>
+                this.resolve.forEach(cb => cb(null));
+
             // Метод положительного завершения
             this.success = data =>
             {
                 remove();
-                
-                // Вызов цепочки обработчиков
+                loadCounterInc();
                 this.resolve.forEach(cb => cb(data.clone()));
-                // Вызов цепочки счетчиков
-                this.loadCounter.forEach(lc => lc.increment());
             };
             
             // Метод отрицательного завершения
             this.failed = () => 
             {
                 remove();
-                
-                // Вызов цепочки обработчиков
-                this.resolve.forEach(cb => cb(null));
+                resolveFailed();
+            };
+
+            // Метод пропуска обработки
+            this.skip = () => 
+            {
+                remove();
+                resolveFailed();
+                loadCounterInc();
             };
             
             // Добавление в очередь
@@ -3064,6 +3126,15 @@ app.session = new function ()
             if (ws.readyState != WebSocket.OPEN)
                 return;
             
+            // В случае активности обновления пропуск пакетов к STM
+            if (app.page.update.active && 
+                current.packet.opcode < app.opcode.ESP_HANDLE_BASE)
+            {
+                resendTimeout = setTimeout(next);
+                current.skip();
+                return;
+            }
+
             // Отправялем
             resend();
         };

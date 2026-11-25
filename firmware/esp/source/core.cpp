@@ -116,9 +116,9 @@ bool core_processor_out_t::side_t::packet_process(const ipc_packet_t &packet, co
             {
                 // Определяем кому передать
                 core_link_side_t dest;
-                if (opcode > IPC_OPCODE_ESP_HANDLE_BASE)
+                if (opcode >= IPC_OPCODE_ESP_HANDLE_BASE)
                     dest = CORE_LINK_SIDE_ESP;
-                else if (opcode > IPC_OPCODE_STM_HANDLE_BASE)
+                else if (opcode >= IPC_OPCODE_STM_HANDLE_BASE)
                     dest = CORE_LINK_SIDE_STM;
                 else
                 {
