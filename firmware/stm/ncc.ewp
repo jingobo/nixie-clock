@@ -74,7 +74,7 @@
                 </option>
                 <option>
                     <name>OGChipSelectEditMenu</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>GenLowLevelInterface</name>
@@ -120,7 +120,7 @@
                 </option>
                 <option>
                     <name>GFPUDeviceSlave</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>FPU2</name>
@@ -759,7 +759,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile</name>
-                    <state>$PROJ_DIR$\linker\stm32f103x8.icf</state>
+                    <state>$PROJ_DIR$\linker\linker.icf</state>
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
@@ -1147,7 +1147,7 @@
                 </option>
                 <option>
                     <name>OGChipSelectEditMenu</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>GenLowLevelInterface</name>
@@ -1193,7 +1193,7 @@
                 </option>
                 <option>
                     <name>GFPUDeviceSlave</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>FPU2</name>
@@ -1833,7 +1833,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile</name>
-                    <state>$PROJ_DIR$\linker\stm32f103x8.icf</state>
+                    <state>$PROJ_DIR$\linker\linker.icf</state>
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
@@ -2221,7 +2221,7 @@
                 </option>
                 <option>
                     <name>OGChipSelectEditMenu</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>GenLowLevelInterface</name>
@@ -2267,7 +2267,7 @@
                 </option>
                 <option>
                     <name>GFPUDeviceSlave</name>
-                    <state>STM32F103C8	ST STM32F103C8</state>
+                    <state>STM32F103CB	ST STM32F103CB</state>
                 </option>
                 <option>
                     <name>FPU2</name>
@@ -2907,7 +2907,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile</name>
-                    <state>$PROJ_DIR$\linker\stm32f103x8.icf</state>
+                    <state>$PROJ_DIR$\linker\linker.icf</state>
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
@@ -3248,6 +3248,9 @@
         <group>
             <name>proto</name>
             <file>
+                <name>$PROJ_DIR$\..\com\source\proto\boot.inc.h</name>
+            </file>
+            <file>
                 <name>$PROJ_DIR$\source\proto\display.inc.h</name>
             </file>
             <file>
@@ -3310,6 +3313,9 @@
         </file>
     </group>
     <file>
+        <name>$PROJ_DIR$\source\boot.cpp</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\..\com\source\crc32.cpp</name>
     </file>
     <file>
@@ -3325,6 +3331,9 @@
         <name>$PROJ_DIR$\..\com\source\ipc.cpp</name>
     </file>
     <file>
+        <name>$PROJ_DIR$\linker\linker.icf</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\..\com\source\list.cpp</name>
     </file>
     <file>
@@ -3335,9 +3344,6 @@
     </file>
     <file>
         <name>$PROJ_DIR$\source\random.cpp</name>
-    </file>
-    <file>
-        <name>$PROJ_DIR$\linker\stm32f103x8.icf</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\storage.cpp</name>

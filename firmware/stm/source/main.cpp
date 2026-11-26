@@ -4,6 +4,7 @@
 #include "rtc.h"
 #include "led.h"
 #include "esp.h"
+#include "boot.h"
 #include "nvic.h"
 #include "wifi.h"
 #include "temp.h"
@@ -37,6 +38,7 @@ __task __noreturn void main(void)
     // Остальные модули
     esp_init();
     led_init();
+    boot_init();
     neon_init();
     light_init();
     nixie_init();

@@ -4,6 +4,7 @@
 #include "core.h"
 #include <esp_ota_ops.h>
 #include <proto/dfu.inc.h>
+#include <proto/boot.inc.h>
 
 // Имя модуля для логирования
 LOG_TAG_DECL("DFU");
@@ -24,15 +25,69 @@ public:
     { }
 } dfu_task;
 
+// Событие успешного выполнения команды
+static os_event_auto_t dfu_command_done_ev;
+
+// Базовый класс обработчика команды загрузчика
+template <typename COMMAND>
+class dfu_command_handler_boot_t : public ipc_requester_template_t<COMMAND>
+{
+    using base_t = ipc_requester_template_t<COMMAND>;
+public:
+    // Запуск выполнения с ожиданием
+    void execute(void)
+    {
+        base_t::transmit();
+        dfu_command_done_ev.wait();
+    }
+};
+
+// Обработчик команды управления загрузчиком
+static class dfu_command_handler_boot_control_t final : public dfu_command_handler_boot_t<boot_command_control_t>
+{
+protected:
+    // Событие обработки данных
+    virtual void work(bool idle) override
+    {
+        // При простое ничего
+        if (idle)
+            return;
+
+        if (command.response.success)
+            // Готово
+            dfu_command_done_ev.set();
+        else
+            // Повтор
+            dfu_command_handler_boot_t::transmit();
+    }
+} dfu_command_handler_boot_control;
+
+
+// Обработчик команды передачи данных загрузчику
+static class dfu_command_handler_boot_data_t final : public dfu_command_handler_boot_t<boot_command_data_t>
+{
+protected:
+    // Событие обработки данных
+    virtual void work(bool idle) override
+    {
+        // При простое ничего
+        if (idle)
+            return;
+
+        // Готово
+        dfu_command_done_ev.set();
+    }
+} dfu_command_handler_boot_data;
+
 // Текущее состояние обновления
 static dfu_state_t dfu_state;
 
 // Обработчик команды запроса состояния обновления
-static class dfu_command_handler_state_get_t : public ipc_responder_template_t<dfu_command_state_get_t>
+static class dfu_command_handler_state_get_t final : public ipc_responder_template_t<dfu_command_state_get_t>
 {
 protected:
     // Обработка данных
-    virtual void work(bool idle) override final
+    virtual void work(bool idle) override
     {
         if (idle)
             return;
@@ -301,7 +356,7 @@ void dfu_task_t::execute(void)
 
         // Исходный файл
         auto file = dfu_fs.open("/web.rom");
-        const uint32_t size = file.size();
+        const auto size = file.size();
         if (size > part->size)
         {
             LOGE("FS image too big!");
@@ -376,6 +431,45 @@ void dfu_task_t::execute(void)
         dfu_state_succes(stage);
     }
 
+    // 4. Передача прошивки STM
+    {
+        const auto stage = DFU_STAGE_STM;
+
+        LOGI("Wait STM boot enter...");
+        // Переход в загрузчик
+        auto &control = dfu_command_handler_boot_control;
+        control.command.request.action = BOOT_ACTION_ENTER;
+        control.execute();
+
+        LOGI("STM in boot mode");
+
+        // Исходный файл
+        auto file = dfu_fs.open("/web.rom");
+        dfu_progress.reset(file.size());
+
+        // Передача данных
+        auto &data = dfu_command_handler_boot_data;
+        while (dfu_progress.current < dfu_progress.maximum)
+        {
+            // Байт к переносу
+            auto avail = dfu_progress.maximum - dfu_progress.current;
+            if (avail > boot_command_data_t::DATA_SIZE)
+                avail = boot_command_data_t::DATA_SIZE;
+
+            // Передача команды
+            data.command.transfer = avail;
+            file.read(data.command.block.data, avail);
+            data.execute();
+
+            // Прогресс
+            dfu_progress.current += avail;
+            dfu_state_progress(stage);
+        }
+
+        LOGI("STM transfer complete");
+        dfu_state_succes(stage);
+    }
+
     // TODO: продолжение
     dfu_image_release();
     dfu_token_set();
@@ -388,6 +482,8 @@ void dfu_init(void)
 
     // Обработчики IPC
     core_handler_add(dfu_command_handler_state_get);
+    core_handler_add(dfu_command_handler_boot_data);
+    core_handler_add(dfu_command_handler_boot_control);
 
     // Подготовка файловой системы
     dfu_fs.init(0x01);

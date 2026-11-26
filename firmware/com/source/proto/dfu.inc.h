@@ -26,7 +26,7 @@ constexpr const uint8_t DFU_STEP_FAILED = DFU_STEP_VERIFY + 1;
 constexpr const uint8_t DFU_STEP_SUCCESS = DFU_STEP_FAILED + 1;
 
 // Структура состояния обновления
-struct dfu_state_t
+struct dfu_state_t final
 {
     // Признак активности процесса
     bool active;
@@ -45,7 +45,7 @@ struct dfu_state_t
 };
 
 // Команда запроса состояния обновления
-class dfu_command_state_get_t : public ipc_command_get_t<dfu_state_t>
+class dfu_command_state_get_t final : public ipc_command_get_t<dfu_state_t>
 {
 public:
     // Конструктор по умолчанию

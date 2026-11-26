@@ -374,8 +374,8 @@ void ipc_requester_t::pool(void)
             return;
             
         case HANDLER_STATE_RESPONSE_PENDING:
-            work(false);
             state = HANDLER_STATE_IDLE;
+            work(false);
             return;
             
         case HANDLER_STATE_REQUEST:
