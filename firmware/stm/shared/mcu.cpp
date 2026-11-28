@@ -94,3 +94,43 @@ void mcu_mco_output(mcu_mco_source_t source)
             break;
     }
 }
+
+// Ключ команды разрешения загрузчика
+constexpr uint32_t MCU_BOOT_CMD_ALLOW = 0xDEADC0DE;
+
+// Команда загручика
+static __root __no_init uint32_t mcu_boot_cmd @ ".bcmd";
+
+void mcu_boot_run(void)
+{
+    mcu_boot_cmd = MCU_BOOT_CMD_ALLOW;
+    NVIC_SystemReset();
+}
+
+// Очистка причин сброса
+static void mcu_clear_reset_reason(void)
+{
+    RCC->CSR |= RCC_CSR_RMVF_Msk;                                               // Clear reset reason
+}
+
+void mcu_main_run(void)
+{
+    mcu_boot_cmd = 0;
+    mcu_clear_reset_reason();
+    NVIC_SystemReset();
+}
+
+bool mcu_boot_allow(void)
+{
+    // Проверка ватчдога
+    const auto is_wdt = (RCC->CSR & RCC_CSR_WWDGRSTF_Msk) != 0;                 // Check WDT reset reason
+    if (is_wdt)
+        mcu_clear_reset_reason();
+    
+    // Проверка команды
+    const auto is_cmd = mcu_boot_cmd == MCU_BOOT_CMD_ALLOW;
+    if (is_cmd)
+        mcu_boot_cmd = 0;
+    
+    return is_wdt || is_cmd;
+}

@@ -2,7 +2,7 @@
 
 /* Адресуемая память, регионы ПЗУ, ОЗУ */
 define memory MEM with size = 4G;
-define region ROM_REGION = MEM:[from 0x08000000 size 64K ];
+define region ROM_REGION = MEM:[from 0x08000000 size 128K ];
 define region RAM_REGION = MEM:[from 0x20000000 size 20K ];
 
 /* Блоки стэка и кучи */
@@ -28,9 +28,21 @@ define block STORAGE_RO with alignment = FLASH_PAGE_SIZE, size = STORAGE_SIZE
     ro section .storage_reset
 };
 
+/* Загрузчик */
+define block BOOT_RO with size = 16K
+{
+    ro section .boot
+};
+define block HEADER_RO with fixed order
+{
+    block BOOT_RO,
+    ro section .intvec
+};
+
 /* Секции к удержанию */
 keep
 {
+    block BOOT_RO,
     block STORAGE_RO
 };
 
@@ -45,13 +57,14 @@ initialize manually with packing = none
 };
 do not initialize
 {
-    section .noinit 
+    section .bcmd,
+    section .noinit
 };
 
 /* Размещение */
 place at start of ROM_REGION
-{ 
-    ro section .intvec 
+{
+    block HEADER_RO
 };
 place in ROM_REGION
 { 
@@ -61,6 +74,10 @@ place in ROM_REGION
 place at end of ROM_REGION
 {
     block STORAGE_RO
+};
+place at start of RAM_REGION
+{ 
+    rw section .bcmd
 };
 place in RAM_REGION 
 { 

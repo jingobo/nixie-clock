@@ -2,7 +2,6 @@
 #define __LED_H
 
 #include "hmi.h"
-#include "xmath.h"
 
 // Количество светодиодов
 constexpr const hmi_rank_t LED_COUNT = HMI_RANK_COUNT;
@@ -226,13 +225,12 @@ public:
     void settings_apply(const settings_t *settings_old);
 };
 
-// Получает случайный цвет
-hmi_rgb_t led_random_color_get(hmi_sat_t &hue_last, hmi_sat_t value = HMI_SAT_MAX);
-
 // Инициализация модуля
 void led_init(void);
-
 // Обработчик DMA
 void led_interrupt_dma(void);
+
+// Получает случайный цвет
+hmi_rgb_t led_random_color_get(hmi_sat_t &hue_last, hmi_sat_t value = HMI_SAT_MAX);
 
 #endif // __LED_H

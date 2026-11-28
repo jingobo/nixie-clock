@@ -1,0 +1,41 @@
+﻿define symbol __iar_maximum_atexit_calls = 1;
+
+/* Адресуемая память, регионы ПЗУ, ОЗУ */
+define memory MEM with size = 4G;
+define region ROM_REGION = MEM:[from 0x08000000 size 16K ];
+define region RAM_REGION = MEM:[from 0x20000000 size 20K ];
+
+/* Блоки стэка и кучи */
+define block HEAP   with alignment = 8, size = 16 { };
+define block CSTACK with alignment = 8, size = 2K { };
+
+/* Инициализация */
+initialize by copy 
+{ 
+    rw 
+};
+do not initialize
+{
+    section .bcmd,
+    section .noinit
+};
+
+/* Размещение */
+place at start of ROM_REGION
+{ 
+    ro section .intvec 
+};
+place in ROM_REGION
+{ 
+    ro
+};
+place at start of RAM_REGION
+{ 
+    rw section .bcmd
+};
+place in RAM_REGION 
+{ 
+    rw, 
+    block CSTACK, 
+    block HEAP 
+};

@@ -6,14 +6,14 @@ setlocal
 set "UPD=%~dp0"
 set "FW=%UPD%.."
 set "ROMFS=%FW%\win\romfs\output\release\romfs.exe"
-set "STM_BIN=%FW%\stm\output\update\exe\stm.bin"
+set "STM_BIN=%FW%\stm\main\output\update\exe\stm.bin"
 set "ESP_BIN=%FW%\esp\build\nixie-clock.bin"
 set "WEB_ROM=%FW%\esp\meta\web\dist.rom"
 set "OUT_DIR=%UPD%nixie"
 set "T_START=%TIME%"
 
 echo === Build STM ===
-"%IAR_PATH%\iarbuild.exe" "%FW%\stm\ncc.ewp" -build Update -log warnings || goto fail
+"%IAR_PATH%\iarbuild.exe" "%FW%\stm\main\main.ewp" -build Update -log warnings || goto fail
 
 echo === Build ESP ===
 pushd "%FW%\esp" || goto fail

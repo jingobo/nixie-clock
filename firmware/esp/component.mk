@@ -1,5 +1,5 @@
 # Project specific
-PROJECT_SOURCE_DIRS = source source/web source/svc ../com/source
+PROJECT_SOURCE_DIRS = source source/web source/svc ../com
 # IDF Build System
 COMPONENT_SRCDIRS = $(PROJECT_SOURCE_DIRS)
 COMPONENT_ADD_INCLUDEDIRS = $(PROJECT_SOURCE_DIRS)

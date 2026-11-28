@@ -1,7 +1,7 @@
 ﻿#ifndef __HMI_H
 #define __HMI_H
 
-#include "typedefs.h"
+#include "xmath.h"
 #include <list.h>
 
 // Тип данных для индексации разряда

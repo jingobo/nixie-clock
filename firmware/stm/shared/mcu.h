@@ -85,4 +85,11 @@ inline void mcu_dma_channel_setup_pm(DMA_Channel_TypeDef *channel, volatile uint
     mcu_dma_channel_setup_m(channel, mem);
 }
 
+// Производит запуск загрузчика
+void mcu_boot_run(void);
+// Производит запуск прошивки
+void mcu_main_run(void);
+// Получает разрешение работы загручика 
+bool mcu_boot_allow(void);
+
 #endif // __MCU_H

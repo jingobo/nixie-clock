@@ -4,11 +4,19 @@
 // Модули в которых есть прерывания
 #include "esp.h"
 #include "mcu.h"
-#include "rtc.h"
 #include "led.h"
 #include "debug.h"
 #include "timer.h"
-#include "storage.h"
+
+#ifndef BOOT
+    #include "rtc.h"
+#else
+    #define rtc_interrupt_second    nvic_interrupt_dummy
+#endif
+
+#ifdef NDEBUG
+    #define debug_interrupt_dma     nvic_interrupt_dummy
+#endif
 
 // Заглушка для обработчиков прерываний
 IRQ_ROUTINE
@@ -50,20 +58,6 @@ static void nvic_interrupt_bus(void)
 
 // Обявление сегмента для sfe
 SECTION_DECL(NVIC_SECTION_STACK)
-
-// Структура описания стека и обработчиков прерываний
-struct nvic_vtbl_t
-{
-    // Адрес базы стека
-    void *stack_base;
-    // Адреса обработчиков прерываний
-    void (* irq_handler[58])(void);
-};
-
-// Более краткая заглушка прерывания
-#ifdef NDEBUG
-    #define debug_interrupt_dma     nvic_interrupt_dummy
-#endif
 
 extern "C"
 {

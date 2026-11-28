@@ -2,7 +2,6 @@
 #define __NEON_H
 
 #include "hmi.h"
-#include "xmath.h"
 
 // Количество неонок
 constexpr const hmi_rank_t NEON_COUNT = 4;

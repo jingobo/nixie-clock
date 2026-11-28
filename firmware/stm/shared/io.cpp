@@ -64,7 +64,11 @@ void io_init(void)
     IO_SAVE(B);
     // Порт C
     IO_LOAD(C);
-        IO_INIT(IO_ESP_RST,     IO_MODE_OUTPUT_PP);
+        #ifndef BOOT
+            IO_INIT(IO_ESP_RST,     IO_MODE_OUTPUT_PP);
+        #else
+            IO_INIT(IO_ESP_RST,     IO_MODE_INPUT_FLOAT);
+        #endif
         IO_INIT(IO_OSC32_IN,    IO_MODE_INPUT_PULL);
         IO_INIT(IO_OSC32_OUT,   IO_MODE_INPUT_PULL);
     IO_SAVE(C);

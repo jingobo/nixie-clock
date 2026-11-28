@@ -4268,133 +4268,124 @@
         </settings>
     </configuration>
     <group>
-        <name>hmi</name>
-        <file>
-            <name>$PROJ_DIR$\source\display.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\hmi.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\led.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\neon.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\nixie.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\screen.cpp</name>
-        </file>
-    </group>
-    <group>
         <name>include</name>
-        <group>
-            <name>proto</name>
-            <file>
-                <name>$PROJ_DIR$\..\com\source\proto\boot.inc.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\source\proto\display.inc.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\source\proto\light.inc.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\source\proto\screen.inc.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\..\com\source\proto\time.inc.h</name>
-            </file>
-            <file>
-                <name>$PROJ_DIR$\..\com\source\proto\wifi.inc.h</name>
-            </file>
-        </group>
         <file>
-            <name>$PROJ_DIR$\..\com\source\common.h</name>
+            <name>$PROJ_DIR$\..\..\com\common.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\io.h</name>
+            <name>$PROJ_DIR$\linker\linker.icf</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\system.h</name>
+            <name>$PROJ_DIR$\..\shared\system.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\typedefs.h</name>
+            <name>$PROJ_DIR$\..\shared\typedefs.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\xmath.h</name>
+            <name>$PROJ_DIR$\..\shared\xmath.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\..\com\source\xwifi.h</name>
+            <name>$PROJ_DIR$\..\..\com\xwifi.h</name>
         </file>
     </group>
     <group>
-        <name>periphery</name>
+        <name>proto</name>
         <file>
-            <name>$PROJ_DIR$\source\esp.cpp</name>
+            <name>$PROJ_DIR$\..\..\com\proto\boot.inc.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\io.cpp</name>
+            <name>$PROJ_DIR$\source\proto\display.inc.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\light.cpp</name>
+            <name>$PROJ_DIR$\source\proto\light.inc.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\mcu.cpp</name>
+            <name>$PROJ_DIR$\source\proto\screen.inc.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\nvic.cpp</name>
+            <name>$PROJ_DIR$\..\..\com\proto\time.inc.h</name>
         </file>
         <file>
-            <name>$PROJ_DIR$\source\rtc.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\temp.cpp</name>
-        </file>
-        <file>
-            <name>$PROJ_DIR$\source\wdt.cpp</name>
+            <name>$PROJ_DIR$\..\..\com\proto\wifi.inc.h</name>
         </file>
     </group>
     <file>
         <name>$PROJ_DIR$\source\boot.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\com\source\crc32.cpp</name>
+        <name>$PROJ_DIR$\..\..\com\crc32.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\com\source\datetime.cpp</name>
+        <name>$PROJ_DIR$\..\..\com\datetime.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\source\debug.cpp</name>
+        <name>$PROJ_DIR$\..\shared\debug.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\source\event.cpp</name>
+        <name>$PROJ_DIR$\source\display.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\com\source\ipc.cpp</name>
+        <name>$PROJ_DIR$\..\shared\esp.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\linker\linker.icf</name>
+        <name>$PROJ_DIR$\..\shared\event.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\..\com\source\list.cpp</name>
+        <name>$PROJ_DIR$\..\shared\hmi.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\source\main.cpp</name>
+        <name>$PROJ_DIR$\..\shared\io.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\..\com\ipc.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\led.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\source\light.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\..\com\list.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\main.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\mcu.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\neon.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\nixie.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\ntime.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\source\random.cpp</name>
+        <name>$PROJ_DIR$\..\shared\nvic.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\random.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\source\rtc.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\screen.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\storage.cpp</name>
     </file>
     <file>
-        <name>$PROJ_DIR$\source\timer.cpp</name>
+        <name>$PROJ_DIR$\source\temp.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\timer.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\wdt.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\source\wifi.cpp</name>

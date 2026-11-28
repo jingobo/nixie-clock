@@ -2,7 +2,6 @@
 #define __NIXIE_H
 
 #include "hmi.h"
-#include "xmath.h"
 
 // Количество ламп
 constexpr const hmi_rank_t NIXIE_COUNT = HMI_RANK_COUNT;

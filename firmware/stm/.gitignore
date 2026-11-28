@@ -1,4 +1,4 @@
 ﻿# IAR
-*.dep
-/output/
-/settings/
+**/*.dep
+**/output/
+**/settings/

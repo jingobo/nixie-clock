@@ -1,8 +1,14 @@
-﻿#include "esp.h"
-#include "rtc.h"
-#include "timer.h"
-#include "screen.h"
-#include "proto/screen.inc.h"
+﻿#include "screen.h"
+
+// Экран
+screen_t screen;
+
+// Далее загрузчику не доступно
+#ifndef BOOT
+
+#include <esp.h>
+#include <rtc.h>
+#include <proto/screen.inc.h>
 
 // Предварительное объявление
 class screen_nixie_capture_t;
@@ -69,9 +75,6 @@ static screen_data_capture_t<neon_model_t> screen_neon_capture(screen_command_ha
 // Захват данных ламп
 static screen_data_capture_t<nixie_model_t> screen_nixie_capture(screen_command_handler_state_get.command.response.nixie);
 
-// Экран
-screen_t screen;
-
 // Событие наступления секунды
 static list_handler_item_t screen_second_event([](void)
 {
@@ -91,3 +94,5 @@ void screen_init(void)
     // Обработчики IPC
     esp_handler_add(screen_command_handler_state_get);
 }
+
+#endif // BOOT
