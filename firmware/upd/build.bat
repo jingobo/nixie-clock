@@ -23,7 +23,7 @@ popd
 echo === Build DFU ===
 if exist "%OUT_DIR%" rd /s /q "%OUT_DIR%"
 mkdir "%OUT_DIR%" || goto fail
-copy /y "%STM_BIN%" "%OUT_DIR%\stm.bin" >nul || goto fail
+dd if="%STM_BIN%" of="%OUT_DIR%\stm.bin" bs=16384 skip=1 >nul || goto fail
 copy /y "%ESP_BIN%" "%OUT_DIR%\esp.bin" >nul || goto fail
 copy /y "%WEB_ROM%" "%OUT_DIR%\web.rom" >nul || goto fail
 "%ROMFS%" "%OUT_DIR%" || goto fail

@@ -4331,6 +4331,9 @@
         <name>$PROJ_DIR$\..\shared\event.cpp</name>
     </file>
     <file>
+        <name>$PROJ_DIR$\..\shared\flash.cpp</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\..\shared\hmi.cpp</name>
     </file>
     <file>

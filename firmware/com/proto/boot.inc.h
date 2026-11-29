@@ -46,16 +46,16 @@ public:
 class boot_command_data_t final : public ipc_command_t
 {
     // Размер поля смещения
-    static constexpr auto OFFSET_SIZE = sizeof(uint16_t);
-public:
+    static constexpr auto OFFSET_SIZE = 3;
     // Максимальный размер данных
-    static constexpr auto DATA_SIZE = IPC_APL_SIZE * 3 - OFFSET_SIZE;
+    static constexpr auto DATA_SIZE = IPC_APL_SIZE - OFFSET_SIZE;
+public:
 
     // Блок данных
     struct
     {
         // Смещение данных
-        uint16_t offset;
+        uint8_t offset[OFFSET_SIZE];
         // Блок данных
         uint8_t data[DATA_SIZE];
     } block;

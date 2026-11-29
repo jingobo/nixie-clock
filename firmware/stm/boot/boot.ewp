@@ -668,7 +668,7 @@
             <data>
                 <extensions></extensions>
                 <cmdline></cmdline>
-                <hasPrio>40</hasPrio>
+                <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
         </settings>
@@ -1744,7 +1744,7 @@
             <data>
                 <extensions></extensions>
                 <cmdline></cmdline>
-                <hasPrio>40</hasPrio>
+                <hasPrio>1</hasPrio>
                 <buildSequence>inputOutputBased</buildSequence>
             </data>
         </settings>
@@ -2177,6 +2177,9 @@
         </file>
     </group>
     <file>
+        <name>$PROJ_DIR$\source\boot.cpp</name>
+    </file>
+    <file>
         <name>$PROJ_DIR$\..\shared\debug.cpp</name>
     </file>
     <file>
@@ -2184,6 +2187,9 @@
     </file>
     <file>
         <name>$PROJ_DIR$\..\shared\event.cpp</name>
+    </file>
+    <file>
+        <name>$PROJ_DIR$\..\shared\flash.cpp</name>
     </file>
     <file>
         <name>$PROJ_DIR$\..\shared\hmi.cpp</name>

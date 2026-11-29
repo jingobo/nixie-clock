@@ -444,21 +444,23 @@ void dfu_task_t::execute(void)
         LOGI("STM in boot mode");
 
         // Исходный файл
-        auto file = dfu_fs.open("/web.rom");
+        auto file = dfu_fs.open("/stm.bin");
         dfu_progress.reset(file.size());
 
         // Передача данных
         auto &data = dfu_command_handler_boot_data;
+        auto &block = data.command.block;
         while (dfu_progress.current < dfu_progress.maximum)
         {
             // Байт к переносу
             auto avail = dfu_progress.maximum - dfu_progress.current;
-            if (avail > boot_command_data_t::DATA_SIZE)
-                avail = boot_command_data_t::DATA_SIZE;
+            if (avail > sizeof(block.data))
+                avail = sizeof(block.data);
 
             // Передача команды
+            memcpy(&block.offset, &dfu_progress.current, sizeof(block.offset));
             data.command.transfer = avail;
-            file.read(data.command.block.data, avail);
+            file.read(block.data, avail);
             data.execute();
 
             // Прогресс
@@ -468,9 +470,13 @@ void dfu_task_t::execute(void)
 
         LOGI("STM transfer complete");
         dfu_state_succes(stage);
+
+        // Выход из загрузчика
+        control.command.request.action = BOOT_ACTION_LEAVE;
+        control.execute();
     }
 
-    // TODO: продолжение
+    // Завершено
     dfu_image_release();
     dfu_token_set();
 }

@@ -3,6 +3,7 @@
 #include "led.h"
 #include "esp.h"
 #include "wdt.h"
+#include "boot.h"
 #include "nvic.h"
 #include "neon.h"
 #include "nixie.h"
@@ -12,7 +13,6 @@
 
 #ifndef BOOT
     #include "rtc.h"
-    #include "boot.h"
     #include "wifi.h"
     #include "temp.h"
     #include "light.h"
@@ -43,11 +43,11 @@ __task __noreturn void main(void)
     // Остальные модули
     esp_init();
     led_init();
+    boot_init();
     neon_init();
     nixie_init();
 
 #ifndef BOOT
-    boot_init();
     light_init();
     screen_init();
     display_init();
@@ -80,13 +80,15 @@ __task __noreturn void main(void)
             return 1;
         
         // Адрес вектора прерываний прошивки
-        constexpr auto MAIN_VTBL_ADDRESS = 0x08004000;
-        const auto vtbl = (const nvic_vtbl_t *)MAIN_VTBL_ADDRESS;
+        const auto vtbl = (const nvic_vtbl_t *)BOOT_MAIN_ADDRESS;
+        
+        // Запуск WDT
+        wdt_start();
         
         // Подготовка стека
         __set_MSP(vtbl->stack);
         // Подготовка вектора
-        SCB->VTOR = MAIN_VTBL_ADDRESS;
+        SCB->VTOR = BOOT_MAIN_ADDRESS;
         // Прыжок в прошивку
         vtbl->irq_handler[0]();
         
