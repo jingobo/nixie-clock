@@ -7,7 +7,7 @@ import "./bootstrap.min";
 import $ from "./jquery.min"; 
 import Colors from "./colors";
 import { NeonTube, NixieTube } from "./lamps";
-import { LoadCounter, BinReader, BinWriter, utils, log } from "./utils";
+import { Version, LoadCounter, BinReader, BinWriter, utils, log } from "./utils";
 
 const app = 
 {
@@ -394,6 +394,7 @@ app.dom = new function ()
             label: "#upd-file + label",
             start: "#upd-start",
             steps: "#upd-steps",
+            check: "#upd-check",
 
             step:
             {
@@ -401,6 +402,16 @@ app.dom = new function ()
                 romfs: "#upd-step-romfs .progress-bar",
                 esp: "#upd-step-esp .progress-bar",
                 stm: "#upd-step-stm .progress-bar",
+            },
+
+            version:
+            {
+                status: "#upd-version-sts",
+                change:
+                {
+                    carrier: "#upd-version-log",
+                    history: "#upd-version-log > span:eq(1)",
+                },
             },
         },
     };
@@ -2707,6 +2718,27 @@ app.page =
         // Счетчик загруженных пакетов
         const loadCounter = new LoadCounter(1);
 
+        // Текущая и новая версия
+        let curVersion = null;
+        let newVersion = null;
+
+        // Обновляет метку текста версий
+        const updateVersion = () =>
+        {
+            let text = "";
+            if (curVersion != null)
+            {
+                text += curVersion.toString();
+                if (newVersion != null)
+                {
+                    text += " &rarr; ";
+                    text += newVersion.toString();
+                }
+            }
+
+            app.dom.upd.version.status.text(text);
+        };
+
         // Обновляет состояние полосы
         const updateBar = (bar, value = 0) =>
         {
@@ -2792,6 +2824,10 @@ app.page =
             // Обновление полос
             bars.forEach(bar => updateBar(bar, data.uint8()));
 
+            // Версия ПО
+            curVersion = new Version(data.cstr(16));
+            updateVersion();
+
             // Проверка на завершение
             if (this.active)
                 return;
@@ -2807,7 +2843,7 @@ app.page =
 
             // Сброс всех этапов
             bars.forEach(bar => updateBar(bar));
-            app.dom.upd.steps.visible(true);
+            app.dom.upd.steps.show();
             controlsLock(true);
 
             // Токен 
@@ -2847,6 +2883,11 @@ app.page =
         // Инициализация страницы
         this.init = () =>
         {
+            // Начальная настройка
+            app.dom.upd.steps.hide();
+            app.dom.upd.check.spinner(false);
+            app.dom.upd.version.change.carrier.hide();
+
             finish();
 
             // Полосы этапов записи по порядку

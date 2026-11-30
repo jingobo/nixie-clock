@@ -429,6 +429,20 @@ button > .spinner-inline
     font-weight: normal;
 }
 
+/* Update */
+
+#upd-check svg
+{
+    height: 1.3rem;
+    margin: 0 0 0 0.2rem;
+}
+
+#tab-upd .text-muted
+{
+    margin-top: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
 /* Overlay */
 
 #overlay > div

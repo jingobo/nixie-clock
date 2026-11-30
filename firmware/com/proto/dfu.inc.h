@@ -32,6 +32,8 @@ struct dfu_state_t final
     bool active;
     // Значения шагов по этапам
     uint8_t step[DFU_STAGE_COUNT];
+    // Версия ПО
+    char version[16];
 
     // Провера полей
     bool check(void) const
@@ -40,7 +42,8 @@ struct dfu_state_t final
             if (step[i] > DFU_STEP_SUCCESS)
                 return false;
 
-        return ipc_bool_check(active);
+        return ipc_bool_check(active) &&
+               ipc_string_length(version, sizeof(version)) > 2;
     }
 };
 

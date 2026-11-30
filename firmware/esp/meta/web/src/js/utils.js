@@ -127,6 +127,42 @@ export function Color(r, g, b, a)
     };
 }
 
+// Класс версии ПО
+export function Version(str) 
+{
+    // Сравнение версий
+    this.compare = (other) => 
+    {
+        if (this.major !== other.major) 
+            return this.major > other.major ? 
+                1 : 
+                -1;
+        if (this.minor !== other.minor) 
+            return this.minor > other.minor ? 
+                1 : 
+                -1;
+        return 0;
+    };
+
+    // Конвертирование в строку
+    this.toString = () => 
+        `${this.major}.${this.minor}`;
+
+    // Парсинг из строки
+    const m = str.trim().match(/^(\d+)(?:\.(\d+))?$/);
+    if (m) 
+    {
+        this.major = Number(m[1]);
+        this.minor = Number(m[2]);
+        return;
+    }
+
+    // Ошибка парсинга
+    log.error("Unable parse version from value: " + str);
+    this.major = 0;
+    this.minor = 0;
+}
+
 // Класс счетчика загрузок
 export function LoadCounter(maximum)
 {

@@ -484,6 +484,7 @@ void dfu_task_t::execute(void)
 void dfu_init(void)
 {
     // Сброс состояния
+    strcpy(dfu_state.version, "1.0");
     dfu_state_reset();
 
     // Обработчики IPC
