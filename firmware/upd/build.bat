@@ -8,6 +8,7 @@ set "FW=%UPD%.."
 set "ROMFS=%FW%\win\romfs\output\release\romfs.exe"
 set "STM_BIN=%FW%\stm\main\output\update\exe\stm.bin"
 set "ESP_BIN=%FW%\esp\build\nixie-clock.bin"
+set "ESP_VER=%FW%\esp\source\version"
 set "WEB_ROM=%FW%\esp\meta\web\dist.rom"
 set "OUT_DIR=%UPD%nixie"
 set "T_START=%TIME%"
@@ -20,14 +21,18 @@ pushd "%FW%\esp" || goto fail
 python "%IDF_PATH%\tools\windows\eclipse_make.py" all romfs || (popd & goto fail)
 popd
 
+set /p FWV=<"%ESP_VER%"
+set "FWV=%FWV:"=%"
+echo Version is %FWV%
+
 echo === Build DFU ===
 if exist "%OUT_DIR%" rd /s /q "%OUT_DIR%"
 mkdir "%OUT_DIR%" || goto fail
-dd if="%STM_BIN%" of="%OUT_DIR%\stm.bin" bs=16384 skip=1 >nul || goto fail
+dd if="%STM_BIN%" of="%OUT_DIR%\stm.bin" bs=16384 skip=1 >nul 2>&1 || goto fail
 copy /y "%ESP_BIN%" "%OUT_DIR%\esp.bin" >nul || goto fail
 copy /y "%WEB_ROM%" "%OUT_DIR%\web.rom" >nul || goto fail
 "%ROMFS%" "%OUT_DIR%" || goto fail
-move /y "%UPD%nixie.rom" "%UPD%nixie.dfu" >nul || goto fail
+move /y "%UPD%nixie.rom" "%UPD%releases\%FWV%.dfu" >nul || goto fail
 rd /s /q "%OUT_DIR%"
 
 set "T_END=%TIME%"

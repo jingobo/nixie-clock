@@ -481,10 +481,15 @@ void dfu_task_t::execute(void)
     dfu_token_set();
 }
 
+// Текст текущей версии
+static const char DFU_VERSION[] =
+    #include <version>
+;
+
 void dfu_init(void)
 {
     // Сброс состояния
-    strcpy(dfu_state.version, "1.0");
+    strcpy(dfu_state.version, DFU_VERSION);
     dfu_state_reset();
 
     // Обработчики IPC
