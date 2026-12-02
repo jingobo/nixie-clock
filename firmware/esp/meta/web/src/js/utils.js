@@ -108,6 +108,12 @@ export const utils =
     }
 };
 
+// Получает промис задержки
+export function Delay(timeout)
+{
+    return new Promise(resolve => setTimeout(resolve, timeout));
+}
+
 // Класс цвета
 export function Color(r, g, b, a)
 {
@@ -448,7 +454,7 @@ $.fn.extend(
     spinner(state)
     {
         // Показ/Скрытие элементов
-        this.children("span").css("opacity", state ? 0 : 1);
+        this.children("span, svg").css("opacity", state ? 0 : 1);
         this.children("div").visible(state);
     },
     

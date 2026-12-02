@@ -7,7 +7,7 @@ import "./bootstrap.min";
 import $ from "./jquery.min"; 
 import Colors from "./colors";
 import { NeonTube, NixieTube } from "./lamps";
-import { Version, LoadCounter, BinReader, BinWriter, utils, log } from "./utils";
+import { Delay, Version, LoadCounter, BinReader, BinWriter, utils, log } from "./utils";
 
 const app = 
 {
@@ -404,14 +404,19 @@ app.dom = new function ()
                 stm: "#upd-step-stm .progress-bar",
             },
 
-            version:
+            ver:
             {
-                status: "#upd-version-sts",
-                change:
+                current: "#upd-ver-current",
+                latest:
                 {
-                    carrier: "#upd-version-log",
-                    history: "#upd-version-log > span:eq(1)",
+                    panel: "#upd-ver-latest",
+                    value: "#upd-ver-latest span",
                 },
+            },
+            log:
+            {
+                panel: "#upd-log",
+                value: "#upd-log span",
             },
         },
     };
@@ -2725,18 +2730,18 @@ app.page =
         // Обновляет метку текста версий
         const updateVersion = () =>
         {
-            let text = "";
+            // Текущая версия
             if (curVersion != null)
-            {
-                text += curVersion.toString();
-                if (newVersion != null)
-                {
-                    text += " &rarr; ";
-                    text += newVersion.toString();
-                }
-            }
+                app.dom.upd.ver.current.text(curVersion);
 
-            app.dom.upd.version.status.text(text);
+            // Новая версия
+            if (newVersion != null)
+            {
+                app.dom.upd.ver.latest.value.text(newVersion);
+                app.dom.upd.ver.latest.panel.show();
+            }
+            else
+                app.dom.upd.ver.latest.panel.hide();
         };
 
         // Обновляет состояние полосы
@@ -2750,6 +2755,7 @@ app.page =
             // Сброс стиля
             bar.removeClass(classActive + " " + classSuccess + " " + classError);
 
+            var result = false;
             var precent = 100;
             switch (value)
             {
@@ -2769,6 +2775,7 @@ app.page =
                     break;
 
                 case 103:
+                    result = true;
                     bar.text("Успешно");
                     bar.addClass(classSuccess);
                     break;
@@ -2783,6 +2790,7 @@ app.page =
 
             // Установка ширины
             bar.css("width", precent + "%");
+            return result;
         };
 
         // Блокировка элементов управления на время обновления
@@ -2790,6 +2798,7 @@ app.page =
         {
             app.dom.upd.file.disabled(state);
             app.dom.upd.start.disabled(state);
+            app.dom.upd.check.disabled(state);
             app.dom.upd.start.spinner(state);
         };
 
@@ -2819,10 +2828,14 @@ app.page =
             if (allow && !allow())
                 return;
 
+            // Признак завершения всех этапов
+            let success = true;
+
             // Активность процесса
+            const active = this.active;
             this.active = data.bool();
             // Обновление полос
-            bars.forEach(bar => updateBar(bar, data.uint8()));
+            bars.forEach(bar => success &= updateBar(bar, data.uint8()));
 
             // Версия ПО
             curVersion = new Version(data.cstr(16));
@@ -2833,6 +2846,13 @@ app.page =
                 return;
             
             finish();
+
+            // Перезагрузка страницы в случае успеха
+            if (active && success)
+            {
+                await new Delay(2000);
+                app.session.reload();
+            }
         };
 
         // Событие запуска обновления
@@ -2854,7 +2874,7 @@ app.page =
             while (allow())
             {
                 // Пауза
-                await new Promise(resolve => setTimeout(resolve, 250));
+                await new Delay(250);
                 // Запрос
                 await stateRequest(allow);
             }
@@ -2880,13 +2900,159 @@ app.page =
             finish();
         };
 
+        // Производит запрос данных с GitHub
+        const githubRequest = async (url, type) =>
+        {
+            // Прерывание запроса по таймауту
+            const controller = new AbortController();
+            const timeout = setTimeout(controller.abort, 60 * 1000);
+            try
+            {
+                // Запрос
+                const response = await fetch(url, { signal: controller.signal });
+                if (response.ok)
+                    return await response[type]();
+
+                // Разбор статуса
+                const status = response.status;
+
+                // Текст ошибки
+                if (status == 403 || status == 429)
+                    app.popup.show("Превышен лимит запросов к GitHub!");
+                else
+                    app.popup.show("Ошибка запроса к GitHub #" + status + "!");
+            }
+            catch
+            {
+                app.popup.show("Отсутствует соединениес GitHub!");
+            }
+            finally
+            {
+                // Отмена таймаута
+                clearTimeout(timeout);
+            }
+
+            return null;
+        };
+
+        // Запрос статики с GitHub
+        const githubStatic = async (version, fext, type) =>
+            githubRequest("https://raw.githubusercontent.com/jingobo/nixie-clock/master/firmware/upd/releases/" + version + "." + fext, type);
+
+        // Проверка обновлений на GitHub
+        const checkStart = async () =>
+        {
+            // Текущая версия должна быть получена от устройства
+            if (curVersion == null)
+            {
+                app.popup.show("Нет данных о текущей версии ПО!");
+                return;
+            }
+
+            // Блокировка кнопки на время проверки
+            app.dom.upd.check.disabled(true);
+            app.dom.upd.check.spinner(true);
+
+            // Сброс результата предыдущей проверки
+            newVersion = null;
+            app.dom.upd.log.value.empty();
+            app.dom.upd.log.panel.hide();
+            updateVersion();
+
+            try
+            {
+                // Список файлов
+                const list = await githubRequest("https://api.github.com/repos/jingobo/nixie-clock/contents/firmware/upd/releases?ref=master", "json");
+                if (list == null)
+                    return;
+
+                // JSON передаётся в виде списка файлов
+                if (!Array.isArray(list))
+                {
+                    app.popup.show("Не удалось получить список файлов с GitHub!");
+                    return;
+                }
+
+                // Список файлов изменений
+                let notes = [];
+                // Список файлов обновлений
+                const updates = [];
+                for (const entry of list)
+                {
+                    // Фильтр по файлам
+                    if (entry.type != "file")
+                        continue;
+
+                    // Парсинг имени и версии
+                    const m = entry.name.match(/^(\d+\.\d+)\.(dfu|txt)$/);
+                    if (m == null)
+                        continue;
+
+                    // Конвертирование версии
+                    var version = new Version(m[1]);
+                    switch (m[2])
+                    {
+                        case "txt":
+                            notes.push(version);
+                            break;
+
+                        case "dfu":
+                            updates.push(version);
+                            break;
+                    }
+                }
+
+                // Последняя актуальная версия
+                const latest = updates.sort((a, b) => b.compare(a))[0];
+                if (latest == null)
+                {
+                    app.popup.show("Файлы обновлений не найдены!");
+                    return;
+                }
+
+                // Новая версия
+                newVersion = latest;
+                updateVersion();
+
+                // Версии со списком изменений новее текущей
+                notes = notes
+                    .filter(v => v.compare(curVersion) > 0 && v.compare(latest) <= 0)
+                    .sort((a, b) => a.compare(b));
+
+                // Загрузка списков изменений
+                const texts = await Promise.all(notes.map(v => githubStatic(v, "txt", "text")));
+                if (texts.includes(null))
+                    return;
+
+                // Общий список строк изменений
+                const lines = [];
+                texts.forEach(text => text.split(/\r?\n/).forEach(line =>
+                {
+                    line = line.trim();
+                    if (line.length > 0)
+                        lines.push(line);
+                }));
+
+                // Показ блока
+                app.dom.upd.log.value.text(lines.join("\r\n"));
+                app.dom.upd.log.panel.visible(lines.length > 0);
+            }
+            finally
+            {
+                // Разблокировка кнопки вне времени обновления
+                app.dom.upd.check.spinner(false);
+                app.dom.upd.check.disabled(this.active);
+            }
+        };
+
         // Инициализация страницы
         this.init = () =>
         {
             // Начальная настройка
             app.dom.upd.steps.hide();
             app.dom.upd.check.spinner(false);
-            app.dom.upd.version.change.carrier.hide();
+            app.dom.upd.log.panel.hide();
+            app.dom.upd.ver.latest.panel.hide();
 
             finish();
 
@@ -2899,23 +3065,52 @@ app.page =
                 app.dom.upd.step.stm,
             ];
 
+            // Пул файлов формы
+            const fpool = app.dom.upd.file[0];
+
             // Имя выбранного файла в поле ввода
             const labelDefault = app.dom.upd.label.text();
             app.dom.upd.file.change(() =>
             {
-                const file = app.dom.upd.file[0].files[0];
+                const file = fpool.files[0];
                 app.dom.upd.label.text(file ? file.name : labelDefault);
             });
 
             // Запуск обновления
             app.dom.upd.start.spinner(false);
-            app.dom.upd.start.click(() =>
+            app.dom.upd.start.click(async () =>
             {
-                const file = app.dom.upd.file[0].files[0];
+                // Выбранный файл 
+                let file = fpool.files[0];
                 if (!file)
                 {
-                    app.popup.show("Файл обновления не выбран!");
-                    return;
+                    // Если не было проверки обновления
+                    if (newVersion == null)
+                    {
+                        app.popup.show("Файл обновления не выбран!");
+                        return;
+                    }
+
+                    // Загрузка файла обновления
+                    controlsLock(true);
+                    try
+                    {
+                        const blob = await githubStatic(newVersion, "dfu", "blob");
+                        if (blob == null)
+                            return null;
+
+                        file = new File([blob], newVersion + ".dfu");
+                    }
+                    finally
+                    {
+                        controlsLock(false);
+                    }
+
+                    // Подстановка файла в поле ввода
+                    const transfer = new DataTransfer();
+                    transfer.items.add(file);
+                    fpool.files = transfer.files;
+                    app.dom.upd.file.trigger("change");
                 }
 
                 // Событие начала
@@ -2932,6 +3127,9 @@ app.page =
                 xhr.onerror = () => uploadFinish(0);
                 xhr.send(file);
             });
+
+            // Проверка обновлений
+            app.dom.upd.check.click(checkStart);
         };
 
         // Загрузка страницы
@@ -3260,6 +3458,8 @@ app.session = new function ()
 
     // Признак загрузки
     let loaded = false;
+    // Признак перезагрузки
+    let reload = false;
     // Интервал перезапуска
     let restartTimeout;
     
@@ -3319,6 +3519,13 @@ app.session = new function ()
         // Обработчик открытия
         ws.onopen = () =>
         {
+            // Если нужно перезагрузить страницу
+            if (reload)
+            {
+                location.reload();
+                return;
+            }
+
             clearTimeout(connectTimeout);
             log.info("Socket connected!");
             
@@ -3416,6 +3623,13 @@ app.session = new function ()
         restartTimeout = setTimeout(restart, 500);
     };
     
+    // Перезагрузка через перезапуск
+    this.reload = () =>
+    {
+        reload = true;
+        this.restart();
+    };
+
     // Инициализация
     this.init = () =>
     {
