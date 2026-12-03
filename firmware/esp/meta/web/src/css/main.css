@@ -460,7 +460,9 @@ button > .spinner-inline
     padding: 0.25rem;
     border-radius: 0.5rem;
     white-space: pre-line;
-    background-color: white;
+    background-image: linear-gradient(120deg, #bd55f1 10%, #6F5BFF 25%, #0894FF 50%), linear-gradient(white, white);
+    background-clip: text, border-box;
+    color: transparent;
 }
 
 #upd-ver-current
