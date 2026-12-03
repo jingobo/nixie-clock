@@ -70,7 +70,6 @@ __task __noreturn void main(void)
 #endif
 
 #ifdef BOOT
-
     // Событие ранней инициализации
     extern "C"
     int __low_level_init(void)
@@ -95,5 +94,4 @@ __task __noreturn void main(void)
         // Для подавления предупреждения
         return 0;
     }
-
 #endif

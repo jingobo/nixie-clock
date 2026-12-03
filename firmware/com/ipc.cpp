@@ -488,11 +488,8 @@ bool ipc_handler_host_t::packet_process(const ipc_packet_t &packet, const args_t
     
     // Если обработчик не нейден
     if (processing.handler == NULL)
-    {
         // Ситуация возможна (для отладки)
-        assert(false);
         return false;
-    }
     
     // Получаем направление и команду
     auto dir = packet.dll.dir;

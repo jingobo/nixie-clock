@@ -123,7 +123,7 @@ void mcu_main_run(void)
 bool mcu_boot_allow(void)
 {
     // Проверка ватчдога
-    const auto is_wdt = (RCC->CSR & RCC_CSR_WWDGRSTF_Msk) != 0;                 // Check WDT reset reason
+    const auto is_wdt = (RCC->CSR & RCC_CSR_IWDGRSTF_Msk) != 0;                 // Check WDT reset reason
     if (is_wdt)
         mcu_clear_reset_reason();
     
