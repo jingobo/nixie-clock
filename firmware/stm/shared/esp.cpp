@@ -12,7 +12,7 @@
 // Команда ESP8266 TX & RX подчиненного устройства
 #define ESP_SPI_CMD_RD_WR       0x06
 // Частота передачи пакетов IPC по SPI
-#define ESP_SPI_IPC_TX_HZ       75
+#define ESP_SPI_IPC_TX_HZ       300
 // Время ожидания после смены состояния выводов ESP8266
 #define ESP_PIN_SWUTCH_US       XK(50)
 // Время ожидания инициализации чипа ESP8266
@@ -75,25 +75,13 @@ static class esp_link_t : public ipc_link_t
         }
     } retry;
     
-    // Счетчик ошибок фаз
-    uint16_t unphase_count = 0;
-    // Счетчик ошибок передачи
-    uint8_t corruption_count = 0;
-    
-    // Событие массового сброса (другая сторона не отвечает)
-    void reset_slave(void)
-    {
-        // Сброс счетчиков
-        unphase_count = 0;
-        corruption_count = 0;
-        
-        // Сброс чипаа
-        esp_reset_do();
-    }
 protected:
     // Проверка фазы полученного пакета
     virtual bool check_phase(const ipc_packet_t &packet) override final
     {
+        // Счетчик ошибок фаз
+        static uint16_t unphase_count = 0;
+
         // Базовый метод
         if (ipc_link_t::check_phase(packet))
         {
@@ -106,7 +94,8 @@ protected:
                 return true;
             
             // Жопа
-            reset_slave();
+            unphase_count = 0;
+            esp_reset_do();
             return true;
         }
         
@@ -122,9 +111,6 @@ protected:
         retry.clear();
         // Базовый метод
         ipc_link_t::reset_layer(reason, internal);
-        // Обработка счетчика ошибок передачи
-        if (internal && reason == RESET_REASON_CORRUPTION)
-            corruption_count += 4;
     }
 
 public:
@@ -151,23 +137,11 @@ public:
         // Базовый метод
         if (ipc_link_t::packet_input(packet))
         {
-            // Декремент счетчика ошибок
-            if (corruption_count > 0)
-                corruption_count--;
-            
             // Обработка
             if (packet.last_get())
                 flush_packets(esp_handler_host);
-            
-            // Результат не проверяется
-            return true;
         }
-        
-        // Обработка счетчика ошибок передачи
-        if (corruption_count > 10)
-            // Жопа
-            reset_slave();
-        
+                
         // Результат не проверяется
         return true;
     }
