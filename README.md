@@ -9,16 +9,18 @@
 * Web-панель, автоподстройка времени по WiFi
 * Мультиплексирование ламп, индивидуальное управление яркостью ламп в широком диапазоне
 * Индивидуальная RGB подсветка ламп (WS2812B)
+* OTA обновление прошивки (включая загрузку с GitHub)
 ## Hardware
-* STM32F103C8T6
+* STM32F103CBT6
 * ESP8266 (ESP-07S)
 * DS18B20, BH1750, TSL2591
 * LMR23630, MAX1771
 ## Web
+* Bootstrap 4
 * Node JS 20
 * Webpack 5
 ## IDE
-* STM32: IAR EWARM (Kickstart)
+* STM32: IAR EWARM
 * ESP8266: Eclipse CDT
 ## Внешний вид плат
 ![Основная плата сверху](https://github.com/jingobo/nixie-clock/blob/master/meta/Images/pcb_primary_top.jpg?raw=true)
@@ -31,7 +33,6 @@
 ![Настройка дисплея](https://github.com/jingobo/nixie-clock/blob/master/meta/Images/web_3.png?raw=true)
 ## Статус проекта
 Полностью завершено.
-По PCB есть небольшой косметический техдолг, но схема и размеры меняться не будут.
 Измерение температуры происходит не корректно из-за не удачного расположения датчика и конструктива корпуса.
 - [x] Платы закончены
 - [x] ~~Запущно измерение температуры~~
