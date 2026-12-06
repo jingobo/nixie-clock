@@ -86,7 +86,7 @@ bool core_processor_out_t::side_t::transmit_to(const ipc_packet_t &packet, const
             return false;
 
         // Пакет последний, лог
-        LOGI("%s - %s %d to %s (%d bytes)", this_name, request ? "request" : "response", opcode, other_name, args.size);
+        // LOGI("%s - %s %d to %s (%d bytes)", this_name, request ? "request" : "response", opcode, other_name, args.size);
         // Помечаем с какой стороны пришел запрос
         core_route_map[opcode][request ? side : dest] = request;
         return false;
