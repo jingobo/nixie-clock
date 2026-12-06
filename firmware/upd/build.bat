@@ -44,7 +44,6 @@ set /a "T_MIN=T/6000, T_SEC=T/100%%60, T_CS=T%%100"
 if %T_SEC% lss 10 set "T_SEC=0%T_SEC%"
 if %T_CS% lss 10 set "T_CS=0%T_CS%"
 echo === Done: %T_MIN%:%T_SEC%.%T_CS% ===
-pause
 exit /b 0
 
 :fail
