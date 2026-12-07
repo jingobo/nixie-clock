@@ -1,37 +1,54 @@
 ﻿#include "random.h"
 
-// Используемый полином LFSR
-constexpr const uint32_t RANDOM_POLY = 0x80200003;
-
-// Начальное значение LFSR регистра
-static uint32_t random_lfsr = RANDOM_POLY;
-// Шумовое значение регистра
-static uint32_t random_noise = 0;
+// Текущее состояние регистра
+static uint32_t random_state = 0x6D2B79F5;
 // Количество первых пропускаемых значений
-static uint8_t random_skip = 10;
+static uint8_t random_skip = 16;
+// Входной регистр шума
+static uint32_t random_noise = 0;
+// Количество шумовых бит
+static uint8_t  random_noise_bits = 0;
 
-// Обработка следущего значения LFSR
-static void random_lfsr_next(void)
+// Переводит состояние регистра в слующее значение
+static void random_state_shift(void)
 {
-    const bool lsb = (random_lfsr & 1) != 0;
-    random_lfsr >>= 1;
-    if (lsb)
-        random_lfsr ^= RANDOM_POLY;
+    random_state += 0x9E3779B9;
 }
 
 uint32_t random_get(uint32_t max)
 {
+    // На всякий
+    if (max <= 1)
+        return 0;
+    
     // Пропуск первых значений
     for (; random_skip > 0; random_skip--)
-        random_lfsr_next();
+        random_state_shift();
     
-    // Расчет следущего с наложением шума
-    random_lfsr_next();
-    return (random_lfsr ^ random_noise) % max;
+    random_state_shift();
+    
+    auto result = random_state;
+    result ^= result >> 16;
+    result *= 0x21F0AAAD;
+    result ^= result >> 15;
+    result *= 0x735A2D97;
+    result ^= result >> 15;
+    
+    return (uint32_t)(((uint64_t)result * max) >> 32);
 }
 
 void random_noise_bit(bool bit)
 {
     random_noise <<= 1;
     random_noise |= bit ? 1 : 0;
+
+    if (++random_noise_bits < 32)
+        return;
+    
+    // Подмешиваем накопленный шум в состояние
+    random_state ^= random_noise;
+    random_state_shift();
+
+    random_noise = 0;
+    random_noise_bits = 0;
 }
