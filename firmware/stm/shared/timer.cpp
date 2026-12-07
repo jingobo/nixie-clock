@@ -236,7 +236,7 @@ constexpr uint32_t timer_psc(uint32_t f)
 }
 
 // Выполняет действия после смены прескалера таймера
-static void timer_psc_apply()
+static void timer_psc_apply(void)
 {
     timer_ticks_cnt = 0;
     TIM3->EGR = TIM_EGR_UG;                                                     // Prescaler apply

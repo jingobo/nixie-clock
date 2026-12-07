@@ -82,6 +82,7 @@ protected:
         {
             case BOOT_ACTION_ENTER:
                 // Уже в загрузчике
+                esp_pool_increase();
                 boot_writter.reset();
                 command.response.success = true;
                 break;

@@ -41,7 +41,11 @@ void io_init(void)
         IO_INIT(IO_BTN1,        IO_MODE_INPUT_PULL);    IO_HIGH(IO_BTN1);
         IO_INIT(IO_SWDIO,       IO_MODE_INPUT_PULL);
         IO_INIT(IO_SWCLK,       IO_MODE_INPUT_PULL);
-        IO_INIT(IO_ESP_CS,      IO_MODE_OUTPUT_PP);     IO_HIGH(IO_ESP_CS);
+        #ifndef BOOT
+            IO_INIT(IO_ESP_CS,      IO_MODE_OUTPUT_PP);     IO_HIGH(IO_ESP_CS);
+        #else
+            IO_INIT(IO_ESP_CS,      IO_MODE_INPUT_FLOAT);
+        #endif
     IO_SAVE(A);
     // Порт B
     IO_LOAD(B);

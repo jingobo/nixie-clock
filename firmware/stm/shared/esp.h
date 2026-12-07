@@ -7,6 +7,8 @@
 void esp_init(void);
 // Получает признак активности линии
 bool esp_wire_active(void);
+// Активирует быстрый опрос модуля
+void esp_pool_increase(void);
 // Добавление обработчика команд
 void esp_handler_add(ipc_handler_t &handler);
 

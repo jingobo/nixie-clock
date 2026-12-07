@@ -34,7 +34,7 @@ static void nixie_selc_reset(void)
 // Подсчет значения адресной линии катодов
 static constexpr uint8_t nixie_selc_calc(uint8_t index, bool dot)
 {
-    return MASK(uint8_t, index, 1) | (dot ? 1 : 0);
+    return MASK_8(index, 1) | (dot ? 1 : 0);
 }
 
 // Событие одновления дисплея

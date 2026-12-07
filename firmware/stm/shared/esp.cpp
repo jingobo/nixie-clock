@@ -5,18 +5,14 @@
 #include "event.h"
 #include "timer.h"
 
-// Alias
-#define DMA1_C2                 DMA1_Channel2
-#define DMA1_C3                 DMA1_Channel3
+// Используемые каналы DMA
+static DMA_Channel_TypeDef * const ESP_DMA_C2 = DMA1_Channel2;
+static DMA_Channel_TypeDef * const ESP_DMA_C3 = DMA1_Channel3;
 
-// Команда ESP8266 TX & RX подчиненного устройства
-#define ESP_SPI_CMD_RD_WR       0x06
-// Частота передачи пакетов IPC по SPI
-#define ESP_SPI_IPC_TX_HZ       300
 // Время ожидания после смены состояния выводов ESP8266
-#define ESP_PIN_SWUTCH_US       XK(50)
+constexpr const auto ESP_PIN_SWUTCH_US = XK(50);
 // Время ожидания инициализации чипа ESP8266
-#define ESP_START_TIME_US       XK(1000)
+constexpr const auto ESP_START_TIME_US = XK(1000);
 
 // Предварительное объявление
 static void esp_reset_do(void);
@@ -37,6 +33,9 @@ static struct esp_io_t
     // Флаг активности транзакцими
     bool active = false;
 } esp_io;
+
+// Частота опроса модуля [Гц]
+static __no_init uint32_t esp_spi_ipc_freq;
 
 // Хост обработчиков команд
 static ipc_handler_host_t esp_handler_host;
@@ -90,7 +89,7 @@ protected:
             
             // Обработка счетчика несовпадения фаз
             unphase_count += 2;
-            if (unphase_count < ESP_SPI_IPC_TX_HZ * 10) // ...на 10 секунд
+            if (unphase_count < esp_spi_ipc_freq * 16) // ...на 16 секунд
                 return true;
             
             // Жопа
@@ -151,8 +150,8 @@ public:
 static void esp_dma_stop(void)
 {
     // DMA
-    DMA1_C2->CCR &= ~DMA_CCR_EN;                                                // Channel disable
-    DMA1_C3->CCR &= ~DMA_CCR_EN;                                                // Channel disable
+    ESP_DMA_C2->CCR &= ~DMA_CCR_EN;                                             // Channel disable
+    ESP_DMA_C3->CCR &= ~DMA_CCR_EN;                                             // Channel disable
     DMA1->IFCR |= DMA_IFCR_CTCIF2;                                              // Clear CTCIF
     // SPI
     WAIT_WHILE(SPI1->SR & SPI_SR_BSY);                                          // Wait for idle
@@ -182,14 +181,15 @@ static timer_t esp_io_begin_timer([](void)
     esp_handler_host.pool();
     // Подготовка данных
     esp_link.packet_output(esp_io.dma.tx);
-    esp_io.dma.command = ESP_SPI_CMD_RD_WR;
+    // Команда ESP8266 TX & RX подчиненного устройства
+    esp_io.dma.command = 0x06;
     // Начало передачи
     IO_PORT_RESET(IO_ESP_CS);                                                   // Slave select
     // DMA
-    DMA1_C2->CNDTR = DMA1_C3->CNDTR = 
+    ESP_DMA_C2->CNDTR = ESP_DMA_C3->CNDTR = 
         sizeof(esp_io.dma) - sizeof(esp_io.dma.pads);                           // Transfer data size
-    DMA1_C2->CCR |= DMA_CCR_EN;                                                 // Channel enable
-    DMA1_C3->CCR |= DMA_CCR_EN;                                                 // Channel enable
+    ESP_DMA_C2->CCR |= DMA_CCR_EN;                                              // Channel enable
+    ESP_DMA_C3->CCR |= DMA_CCR_EN;                                              // Channel enable
 });
 
 // Событие завершения ввода/вывода
@@ -240,7 +240,7 @@ static timer_t esp_reset_timer([](void)
             return;
         case ESP_RESET_STATE_INIT:
             // Запуск таймера опроса
-            esp_io_begin_timer.start_hz(ESP_SPI_IPC_TX_HZ, TIMER_FLAG_LOOP);
+            esp_io_begin_timer.start_hz(esp_spi_ipc_freq, TIMER_FLAG_LOOP);
             // Завершение инициализации
             esp_reset_state = ESP_RESET_STATE_IDLE;
             return;
@@ -293,16 +293,24 @@ void esp_init(void)
     // Включаем прерывание канала DMA
     nvic_irq_enable(DMA1_Channel2_IRQn);
     // Канал 2 (RX)
-    esp_dma_channel_init(DMA1_C2, DMA_CCR_TCIE);                                // Transfer complete IRQ enable
+    esp_dma_channel_init(ESP_DMA_C2, DMA_CCR_TCIE);                             // Transfer complete IRQ enable
     // Канал 3 (TX)
-    esp_dma_channel_init(DMA1_C3, DMA_CCR_DIR);                                 // Memory to peripheral
+    esp_dma_channel_init(ESP_DMA_C3, DMA_CCR_DIR);                              // Memory to peripheral
     // Сброс чипа
     esp_reset_do();
+    esp_spi_ipc_freq = 75;
 }
 
 bool esp_wire_active(void)
 {
-    return (DMA1_C2->CCR & DMA_CCR_EN) != 0;                                    // Check channel enabled
+    return (ESP_DMA_C2->CCR & DMA_CCR_EN) != 0;                                 // Check channel enabled
+}
+
+void esp_pool_increase(void)
+{
+    esp_spi_ipc_freq = 300;
+    if (esp_reset_state == ESP_RESET_STATE_IDLE)
+        esp_io_begin_timer.start_hz(esp_spi_ipc_freq, TIMER_FLAG_LOOP);
 }
 
 void esp_handler_add(ipc_handler_t &handler)

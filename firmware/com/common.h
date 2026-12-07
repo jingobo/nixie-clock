@@ -23,11 +23,6 @@ typedef float32_t float_t;
         code;                   \
     } while (false)
 
-// Умножение на 1000 TODO: удалить
-#define XK(v)       (1000l * (v))
-// Умножение на 1000000 TODO: удалить
-#define XM(v)       (1000000l * (v))
-
 // Не используемый символ TODO: удалить
 #define UNUSED(x)       ((void)(x))
 // Преобразование в строку значения макроса
@@ -47,7 +42,6 @@ typedef float32_t float_t;
 // Построение битовых масок TODO: на constexpr
 #define MASK(type, value, pos)  ((type)(value) << (pos))
 #define MASK_8(value, pos)      MASK(uint8_t, value, pos)
-#define MASK_16(value, pos)     MASK(uint16_t, value, pos)
 #define MASK_32(value, pos)     MASK(uint32_t, value, pos)
 
 // Расположение кода/констант
@@ -72,6 +66,18 @@ typedef float32_t float_t;
 inline void memory_clear(void *buffer, size_t size)
 {
     memset(buffer, 0, size);
+}
+
+// Умножение на 1000
+constexpr uint32_t XK(uint32_t v)
+{
+    return v * 1000;
+}
+
+// Умножение на 1000000
+constexpr uint32_t XM(uint32_t v)
+{
+    return v * 1000000;
 }
 
 // Получает количество элементов массива
