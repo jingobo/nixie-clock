@@ -197,6 +197,40 @@ app.popup = new function ()
     };
 };
 
+// Навигация по вкладкам
+app.nav = new function ()
+{
+    // Обновляет признаки наличия прокрутки
+    const update = () =>
+    {
+        const el = app.dom.nav.tabs[0];
+
+        app.dom.nav.scroll
+            .toggleClass("scroll-left", el.scrollLeft > 0)
+            .toggleClass("scroll-right", el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    };
+
+    // Прокручивает строку до активной вкладки
+    const showActive = behavior =>
+        app.dom.nav.tabs.find(".active")[0]?.scrollIntoView({ block: "nearest", inline: "center", behavior });
+
+    // Инициализация
+    this.init = () =>
+    {
+        app.dom.nav.tabs
+            .on("scroll", update)
+            .on("shown.bs.tab", () => showActive("smooth"));
+
+        // Пересчет после показа контейнера и при изменении размера строки
+        const observer = new ResizeObserver(() =>
+            {
+                update();
+                showActive();
+            });
+        observer.observe(app.dom.nav.tabs[0]);
+    };
+};
+
 // Список DOM элементов
 app.dom = new function ()
 {
@@ -253,6 +287,8 @@ app.dom = new function ()
         
         nav:
         {
+            tabs: "#nav-tab",
+            scroll: ".nav-scroll",
             update: "#nav-upd",
         },
 
@@ -3650,6 +3686,7 @@ $(() =>
     {
         // Последовательность не менять
         app.dom.init();
+        app.nav.init();
         app.pages.init();
         app.display.init();
         app.session.init();

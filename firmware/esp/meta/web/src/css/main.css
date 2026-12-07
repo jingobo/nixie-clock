@@ -49,7 +49,6 @@ template
 {
     padding: 0.5rem;
     padding-bottom: 0;
-    border-top-width: 0;
 }
 
 .tab-content .dropdown-toggle
@@ -61,6 +60,12 @@ template
 .form-check.dropdown-item
 {
     padding: 0.25rem 1.5rem 0.25rem 2.5rem;    
+}
+
+.nav-link.active
+{
+    border-color: #ced4da !important;
+    border-bottom-color: #f9f9f9 !important;
 }
 
 .nav-link svg
@@ -76,9 +81,60 @@ template
     background-color: #f9f9f9 !important;
 }
 
-.nav-link.active 
-{ 
-    border-bottom-color: #f9f9f9 !important; 
+.nav-scroll
+{
+    position: relative;
+    margin-bottom: -1px;
+}
+
+#nav-tab
+{
+    border: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+#nav-tab::-webkit-scrollbar
+{
+    display: none;
+}
+
+#nav-tab .nav-link
+{
+    white-space: nowrap;
+    margin-bottom: 0;
+}
+
+.nav-scroll::before,
+.nav-scroll::after
+{
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 1px;
+    width: 2.5rem;
+    display: none;
+    pointer-events: none;
+}
+
+.nav-scroll::after
+{
+    right: 0;
+    background: linear-gradient(to right, transparent, white);
+}
+
+.nav-scroll::before
+{
+    left: 0;
+    background: linear-gradient(to left, transparent, white);
+}
+
+.nav-scroll.scroll-right::after,
+.nav-scroll.scroll-left::before
+{
+    display: block;
 }
 
 .form-part
