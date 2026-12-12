@@ -38,6 +38,11 @@ template
     padding-bottom: 15px;
 }
 
+.form-check.dropdown-item
+{
+    padding: 0.25rem 1.5rem 0.25rem 2.5rem;    
+}
+
 .tab-content,
 #upd-log span,
 #date-manual-tm span
@@ -49,30 +54,13 @@ template
 {
     padding: 0.5rem;
     padding-bottom: 0;
+    border-top-width: 0;
 }
 
 .tab-content .dropdown-toggle
 {
     width: 100%;
     text-align: left;
-}
-
-.form-check.dropdown-item
-{
-    padding: 0.25rem 1.5rem 0.25rem 2.5rem;    
-}
-
-.nav-link.active
-{
-    border-color: #ced4da !important;
-    border-bottom-color: #f9f9f9 !important;
-}
-
-.nav-link svg
-{
-    position: relative;
-    left: -0.05rem;
-    top: -0.08rem;
 }
 
 .tab-content,
@@ -84,27 +72,6 @@ template
 .nav-scroll
 {
     position: relative;
-    margin-bottom: -1px;
-}
-
-#nav-tab
-{
-    border: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-}
-
-#nav-tab::-webkit-scrollbar
-{
-    display: none;
-}
-
-#nav-tab .nav-link
-{
-    white-space: nowrap;
-    margin-bottom: 0;
 }
 
 .nav-scroll::before,
@@ -113,6 +80,7 @@ template
     content: '';
     position: absolute;
     top: 0;
+    z-index: 2;
     bottom: 1px;
     width: 2.5rem;
     display: none;
@@ -135,6 +103,51 @@ template
 .nav-scroll.scroll-left::before
 {
     display: block;
+}
+
+.nav-border
+{
+    position: absolute;
+    border: 0 solid #ced4da;
+    border-bottom-width: 1px;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    z-index: 0;
+}
+
+#nav-tab
+{
+    border: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+#nav-tab::-webkit-scrollbar
+{
+    display: none;
+}
+
+.nav-link
+{
+    z-index: 1;
+    white-space: nowrap;
+}
+
+.nav-link.active
+{
+    border-color: #ced4da !important;
+    border-bottom-color: #f9f9f9 !important;
+}
+
+.nav-link svg
+{
+    position: relative;
+    left: -0.05rem;
+    top: -0.08rem;
 }
 
 .form-part
