@@ -3,12 +3,11 @@
 
 #include "typedefs.h"
 
-// Вонсит шумовой бит
-void random_noise_bit(bool bit);
+// Инициализация модуля
+void random_init(void);
 
 // Получает случайное значение
 uint32_t random_get(uint32_t max);
-
 // Получает случайное значение на указанном диапазоне
 inline uint32_t random_range_get(uint32_t min, uint32_t max)
 {

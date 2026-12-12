@@ -1,13 +1,12 @@
-﻿#include "random.h"
+﻿#include "esp.h"
+#include "timer.h"
+#include "random.h"
+#include <proto/random.inc.h>
 
 // Текущее состояние регистра
 static uint32_t random_state = 0x6D2B79F5;
 // Количество первых пропускаемых значений
 static uint8_t random_skip = 16;
-// Входной регистр шума
-static uint32_t random_noise = 0;
-// Количество шумовых бит
-static uint8_t  random_noise_bits = 0;
 
 // Переводит состояние регистра в слующее значение
 static void random_state_shift(void)
@@ -37,18 +36,26 @@ uint32_t random_get(uint32_t max)
     return (uint32_t)(((uint64_t)result * max) >> 32);
 }
 
-void random_noise_bit(bool bit)
+// Обработчик команды передачи случайного числа
+static class random_command_handler_set_t : public ipc_responder_template_t<random_command_set_t>
 {
-    random_noise <<= 1;
-    random_noise |= bit ? 1 : 0;
+protected:
+    // Событие обработки данных
+    virtual void work(bool idle) override final
+    {
+        if (idle)
+            return;
 
-    if (++random_noise_bits < 32)
-        return;
-    
-    // Подмешиваем накопленный шум в состояние
-    random_state ^= random_noise;
-    random_state_shift();
+        // Подмешиваем полученное число по битам
+        random_state ^= command.request.value;
+        random_state_shift();
 
-    random_noise = 0;
-    random_noise_bits = 0;
+        // Передача ответа
+        transmit();
+    }
+} random_command_handler_set;
+
+void random_init(void)
+{
+    esp_handler_add(random_command_handler_set);
 }

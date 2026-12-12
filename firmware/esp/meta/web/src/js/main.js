@@ -34,62 +34,64 @@ app.opcode =
     STM_BOOT_CTRL: 1,
     // Команда передачи данных загрузчику
     STM_BOOT_DATA: 2,
+    // Команда передачи случайного числа
+    STM_RAND_SET: 3,
 
     // Запрос текущей даты/времени
-    STM_TIME_GET: 3,
+    STM_TIME_GET: 4,
     // Установка текущей даты/времени
-    STM_TIME_SET: 4,
+    STM_TIME_SET: 5,
     // Синхронизация даты/времени
-    STM_TIME_SYNC_START: 5,
+    STM_TIME_SYNC_START: 6,
     
     // Запрос настроек даты/времени
-    STM_TIME_SETTINGS_GET: 6,
+    STM_TIME_SETTINGS_GET: 7,
     // Установка настроек даты/времени
-    STM_TIME_SETTINGS_SET: 7,
+    STM_TIME_SETTINGS_SET: 8,
     
     // Отчет о присвоении IP
-    STM_WIFI_IP_REPORT: 8,
+    STM_WIFI_IP_REPORT: 9,
     // Запрос настроек WiFi
-    STM_WIFI_SETTINGS_GET: 9,
+    STM_WIFI_SETTINGS_GET: 10,
     // Установка настроек WiFi
-    STM_WIFI_SETTINGS_SET: 10,
+    STM_WIFI_SETTINGS_SET: 11,
 
     // Получает состояние экрана
-    STM_SCREEN_STATE_GET: 11,
+    STM_SCREEN_STATE_GET: 12,
 
     // Запрос настроек сцены времени
-    STM_DISPLAY_TIME_GET: 12,
+    STM_DISPLAY_TIME_GET: 13,
     // Установка настроек сцены времени
-    STM_DISPLAY_TIME_SET: 13,
+    STM_DISPLAY_TIME_SET: 14,
 
     // Получает состояние освещенности
-    STM_LIGHT_STATE_GET: 14,
+    STM_LIGHT_STATE_GET: 15,
     // Получает настройки освещенности
-    STM_LIGHT_SETTINGS_GET: 15,
+    STM_LIGHT_SETTINGS_GET: 16,
     // Задает настройки освещенности
-    STM_LIGHT_SETTINGS_SET: 16,
+    STM_LIGHT_SETTINGS_SET: 17,
 
     // Производит запуск прогрева ламп
-    STM_HEAT_LAUNCH_NOW: 17,
+    STM_HEAT_LAUNCH_NOW: 18,
     // Получает настройки прогрева ламп
-    STM_HEAT_SETTINGS_GET: 18,
+    STM_HEAT_SETTINGS_GET: 19,
     // Задает настройки прогрева ламп
-    STM_HEAT_SETTINGS_SET: 19,
+    STM_HEAT_SETTINGS_SET: 20,
     
     // Получает настройки сцены даты
-    STM_DISPLAY_DATE_GET: 20,
+    STM_DISPLAY_DATE_GET: 21,
     // Задает настройки сцены даты
-    STM_DISPLAY_DATE_SET: 21,
+    STM_DISPLAY_DATE_SET: 22,
     
     // Получает настройки сцены своей сети
-    STM_ONET_SETTINGS_GET: 22,
+    STM_ONET_SETTINGS_GET: 23,
     // Задает настройки сцены своей сети
-    STM_ONET_SETTINGS_SET: 23,
+    STM_ONET_SETTINGS_SET: 24,
 
     // Получает настройки сцены подключенной сети
-    STM_CNET_SETTINGS_GET: 24,
+    STM_CNET_SETTINGS_GET: 25,
     // Задает настройки сцены подключенной сети
-    STM_CNET_SETTINGS_SET: 25,
+    STM_CNET_SETTINGS_SET: 26,
 
     // --- ESP --- //
 

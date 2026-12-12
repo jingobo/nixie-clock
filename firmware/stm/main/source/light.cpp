@@ -6,7 +6,6 @@
 #include "xmath.h"
 #include "system.h"
 #include "screen.h"
-#include "random.h"
 #include "storage.h"
 #include "proto/light.inc.h"
 
@@ -214,9 +213,6 @@ public:
         if (!i2c_finalize())
             return NAN;
         
-        // В рандом младший бит
-        random_noise_bit((data[0] & 2) != 0);
-        
         // Конвертирование
         float_t lux;
         {
@@ -320,9 +316,6 @@ public:
         // Чтение
         if (!i2c_read_x2(ADDRESS, msb, lsb))
             return NAN;
-
-        // В рандом младший бит
-        random_noise_bit((lsb & 2) != 0);
         
         // Точность
         constexpr const auto ACCURACY = 1.2f;

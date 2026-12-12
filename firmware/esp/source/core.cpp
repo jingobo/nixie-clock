@@ -10,6 +10,7 @@
 #include "svc/wifi.h"
 #include "svc/ntime.h"
 #include "svc/httpd.h"
+#include "svc/random.h"
 
 #include <esp_timer.h>
 
@@ -193,6 +194,7 @@ extern "C" void app_main(void)
     wifi_init();
     ntime_init();
     httpd_init();
+    random_init();
 
     // Инициализация связи с STM
     stm_init();

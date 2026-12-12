@@ -26,6 +26,8 @@ enum ipc_opcode_t : uint8_t
         IPC_OPCODE_STM_BOOT_CTRL = IPC_OPCODE_STM_HANDLE_BASE,
         // Команда передачи данных загрузчику
         IPC_OPCODE_STM_BOOT_DATA,
+        // Команда передачи случайного числа
+        IPC_OPCODE_STM_RAND_SET,
     
         // Запрос текущей даты/времени
         IPC_OPCODE_STM_TIME_GET,

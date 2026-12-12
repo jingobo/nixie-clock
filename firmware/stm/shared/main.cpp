@@ -10,6 +10,7 @@
 #include "debug.h"
 #include "event.h"
 #include "screen.h"
+#include "random.h"
 
 #ifndef BOOT
     #include "rtc.h"
@@ -46,6 +47,7 @@ __task __noreturn void main(void)
     boot_init();
     neon_init();
     nixie_init();
+    random_init();
 
 #ifndef BOOT
     light_init();
